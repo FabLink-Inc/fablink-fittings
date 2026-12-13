@@ -61,7 +61,8 @@ h1 span{background:linear-gradient(90deg,var(--cyan),#5aa8ff);-webkit-background
 .chip:focus-visible,.nav button:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 
 /* ---- the book ---- */
-.stage{display:grid;justify-items:center;gap:14px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:14px}
+.stage>.book,.stage>.nav{max-width:100%} /* phone fit */
 .book{position:relative;width:100%;max-width:1120px;aspect-ratio:17/11;display:grid;grid-template-columns:1fr 1fr;perspective:2600px;
   filter:drop-shadow(0 26px 34px rgba(0,0,0,.55))}
 .book::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:36px;transform:translateX(-50%);pointer-events:none;z-index:6;
