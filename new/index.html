@@ -28,7 +28,7 @@ body{margin:0;background:var(--night);color:var(--fg);font:15px/1.55 var(--body)
   background-attachment:fixed}
 .wrap{max-width:1180px;margin:0 auto;padding-block:28px 56px;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
-  display:grid;gap:22px}
+  display:grid;grid-template-columns:minmax(0,1fr);gap:22px} /* phone: never wider than the screen */
 header{display:grid;gap:6px}
 .eyebrow{font:500 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cyan)}
 h1{font:700 clamp(28px,4.4vw,46px)/1.05 var(--display);margin:0;text-wrap:balance;letter-spacing:.01em}
