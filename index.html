@@ -251,7 +251,7 @@ function pageHTML(p) {
       <li>Dormers</li><li>Plenums</li><li>Leader heads</li><li>Industrial metal</li><li>Architectural profiles</li><li>Wall panels</li>
       <li>Ornamental metal</li><li>Customizable items</li><li>Flat pattern parts</li><li>And more!</li></ul></div></div>`;
   }
-  if (p.kind === 'end') return `<div class="inside"><div class="mark">End of book</div><h3>Every one of these is ready to cut in PractiCAM™.</h3><p>Fittings in this book: ${list.length}.</p></div>`;
+  if (p.kind === 'end') return `<div class="inside"><div class="mark">End of book</div><h3>Every one of these is ready to cut in PractiCAM™.</h3></div>`;
   const art = `<img src="${esc(p.i)}" alt="${esc(p.n)} drawn in PractiCAM™" loading="lazy">${p.f ? '<span class="open">Click for full view</span>' : ''}`;
   return `<div class="sheet" data-fit="${ALL.indexOf(p)}"><div class="top"><span>PractiCAM™ Fitting Library</span><span>${esc(SHAPE_LABEL[p.s])}</span></div>
     <div class="art">${art}</div>
@@ -281,7 +281,7 @@ function render(pos, hitIdx) {
   document.getElementById('prev').disabled = pos <= 0;
   document.getElementById('next').disabled = pos >= maxPos();
   const shown = (single() ? [P[pos]] : [P[2 * pos], P[2 * pos + 1]]).filter(p => p && p.n);
-  document.getElementById('where').textContent = shown.length ? `Sheet ${shown.map(p => p.sheet).join('–')} of ${ALL.length}` : (pos === 0 ? 'Cover' : 'End');
+  document.getElementById('where').textContent = shown.length ? `Sheet ${shown.map(p => p.sheet).join('–')}` : (pos === 0 ? 'Cover' : 'End');
   const f = hitIdx != null ? list[hitIdx] : shown[0];
   try { history.replaceState(null, '', f ? '#' + f.slug : location.pathname + location.search); } catch (e) {}
 }
@@ -435,7 +435,7 @@ async function showFull(k) {
   vIdx = Math.max(0, Math.min(list.length - 1, k));
   const f = list[vIdx];
   viewer.querySelector('#vName span').textContent = f.n;
-  document.getElementById('vWhere').textContent = `${vIdx + 1} of ${list.length}`;
+  document.getElementById('vWhere').textContent = `Fitting ${vIdx + 1}`;
   document.getElementById('vPrev').disabled = vIdx <= 0;
   document.getElementById('vNext').disabled = vIdx >= list.length - 1;
   if (!f.f) { vShot.innerHTML = `<img src="${esc(f.i)}" alt="${esc(f.n)}">`; return; }
