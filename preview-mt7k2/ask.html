@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Don't see your fitting? - approve-first demo</title>
+<style>
+/* Matt 2026-12-14: "Don't see your fitting?" -> Claude matches the request to our PractiCAM tiles and drafts a reply
+   with pictures; Matt approves before anything is sent ("approve first"). DEMO: nothing is sent from this page. */
+:root{--navy:#0B1F3A;--blue:#0479EA;--cyan:#00B4F0;--ink:#0B1F3A;--muted:#5B6B80;--line:#D6E0EC}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 Arial,Helvetica,sans-serif;color:var(--ink);background:#EEF2F6}
+header{background:#0B1F3A url(../fablink-mark-hd.png) right 30px center/auto 80% no-repeat;color:#fff;padding:14px 22px;display:flex;align-items:center;gap:16px;border-bottom:4px solid var(--blue)}
+header img{height:42px}
+header b{font-size:18px}
+header .demo{margin-left:auto;font-size:12px;background:#ffcc33;color:#3a2a00;border-radius:999px;padding:4px 10px;font-weight:bold}
+.wrap{max-width:1240px;margin:0 auto;padding:18px;display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:18px}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.card{background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:20px}
+h2{margin:0 0 4px;font-size:18px}
+.step{font:bold 12px Arial;letter-spacing:.08em;color:var(--blue);text-transform:uppercase}
+.hint{color:var(--muted);font-size:13px;margin:0 0 14px}
+label{display:block;font-weight:bold;font-size:13px;margin:12px 0 4px}
+input,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:15px Arial}
+textarea{min-height:80px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.chips button{border:1px solid var(--line);background:#F5F8FC;border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer;color:var(--ink)}
+.chips button:hover{border-color:var(--blue);color:var(--blue)}
+.go{display:block;width:100%;margin-top:16px;border:0;border-bottom:4px solid #0352A6;border-radius:8px;padding:14px;font:bold 17px Arial;color:#fff;cursor:pointer;background:linear-gradient(90deg,var(--blue),var(--cyan))}
+.thanks{display:none;margin-top:14px;padding:12px;border-radius:8px;background:#E9F7EF;color:#14532d;font-size:14px}
+.inbox{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.pill{font-size:12px;border-radius:999px;padding:3px 10px;font-weight:bold}
+.pill.ok{background:#E9F7EF;color:#14532d}.pill.low{background:#FFF4D6;color:#6b4e00}
+.meta{font-size:13px;color:var(--muted)}
+.mail{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.mail .hd{background:#F5F8FC;padding:10px 14px;font-size:13px;border-bottom:1px solid var(--line)}
+.mail .bd{padding:16px 18px}
+.mail .bd [contenteditable]{outline:none;border-radius:6px}
+.mail .bd [contenteditable]:focus{box-shadow:0 0 0 2px #BFE0FF}
+.picks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+@media(max-width:560px){.picks{grid-template-columns:1fr}}
+.pick{border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center;position:relative;background:#fff}
+.pick img{width:100%;aspect-ratio:1;object-fit:contain;display:block}
+.pick .nm{font-weight:bold;font-size:13px;margin-top:4px}
+.pick .sc{font-size:11px;color:var(--muted)}
+.pick .sw{position:absolute;top:6px;right:6px;border:1px solid var(--line);background:#fff;border-radius:6px;font-size:11px;padding:2px 6px;cursor:pointer}
+.pick.off{opacity:.35}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.actions button{border-radius:12px;padding:11px 18px;font:bold 15px Arial;cursor:pointer}
+.approve{border:0;border-bottom:4px solid #0352A6;color:#fff;background:linear-gradient(90deg,var(--blue),var(--cyan))}
+.sec{background:linear-gradient(#fff,#E8F1FC);color:var(--blue);border:1px solid #9DBFE6;border-bottom:4px solid #9DBFE6}
+.empty{color:var(--muted);text-align:center;padding:50px 10px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:10px;display:none;max-width:90vw}
+.more{margin-top:10px;font-size:12px;color:var(--muted)}
+.more a{color:var(--blue)}
+</style></head><body>
+<header><img src="../fablink-logo-lite.png" alt="FabLink"><b>Don't see your fitting?</b><span class="demo">DEMO - nothing is sent</span></header>
+<div class="wrap">
+  <section class="card">
+    <div class="step">1 &middot; What the customer fills in</div>
+    <h2>Tell us the fitting you make most</h2>
+    <p class="hint">We'll email you pictures of the closest PractiCAM&trade; fittings.</p>
+    <label for="nm">Name</label><input id="nm" value="Joe Smith">
+    <label for="co">Company</label><input id="co" value="Smith Sheet Metal">
+    <label for="em">Email</label><input id="em" value="joe@example.com">
+    <label for="rq">What fitting are you looking for?</label>
+    <textarea id="rq" placeholder="e.g. 45 degree boot tap with a damper, 12x8 on a 24x12 duct"></textarea>
+    <div class="chips" id="chips"></div>
+    <button class="go" id="send">Send my request</button>
+    <div class="thanks" id="thanks">Thanks! We'll email you pictures of the closest fittings shortly.</div>
+  </section>
+  <section class="card">
+    <div class="step">2 &middot; What Matt gets to approve</div>
+    <div id="out"><div class="empty">Fill in a request on the left (or click an example) and press <b>Send my request</b>.</div></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const FLIP = 'https://fittings.fablink.com/';
+const DEMO = 'https://bookings.cloud.microsoft/book/FabLinkDemo@fablink.com/';
+const EXAMPLES = ['45 degree boot tap with damper 12x8','spin-in collar 10" on a 24x12 duct','square to round 24x24 to 20"','shoe tap','curb adapter for a rooftop unit','oval tee','pants wye 16 round','gooseneck with filter rack','mitered elbow with turning vanes','end cap 20x10','offset 12" over','register box with round neck'];
+// shop words -> PractiCAM words (grows from real requests)
+const SYN = [
+ [/\bshoe( tap)?\b|\bheto\b|high efficiency take ?off/g,' 45 degree boot tap '],
+ [/\bspin[- ]?in\b|\bstarting collar\b/g,' round tap on rectangular '],
+ [/\btake[- ]?offs?\b|\bcollars?\b/g,' tap '],
+ [/\bpants\b|\bbreeches\b/g,' wye '], [/\by\b/g,' wye '],
+ [/\bs2r\b|\bsquare[- ]to[- ]round\b|\brect(angular)?[- ]to[- ]round\b/g,' squaretoround '], [/\bsquare[- ]to[- ]oval\b/g,' squaretooval '], [/\bsquare[- ]to[- ]2 round\b/g,' squaretoround two '],
+ [/\bturning vanes?\b|\bvanes?\b/g,' vanes '],
+ [/\bell\b|\bells\b|\bturns?\b|\b90s?\b/g,' elbow '],
+ [/\bjump\b|\bjog\b|\bs[- ]?offset\b/g,' offset '], [/\bogee\b/g,' ogee offset '],
+ [/\badapter\b/g,' adaptor '], [/\brtu\b|\brooftop( unit)?\b/g,' curb adaptor roof '],
+ [/\bboot box\b|\bregister box\b|\bcan\b/g,' register box '], [/\bneck\b/g,' tap '],
+ [/\bcap\b/g,' end cap '], [/\bplenum\b/g,' plenum box '], [/\bvd\b|\bvolume damper\b/g,' damper '],
+ [/\brect\b|\bsq\b/g,' rectangular '], [/\bdia\b|ø/g,' round '], [/\bflat oval\b/g,' oval '],
+ [/\breducers?\b|\breduc(ing|tion)\b/g,' reducer '], [/\btransitions?\b/g,' transition '],
+];
+const STOP = new Set('a an the with on to for of and in my our we i need looking want make most do you have your x inch inches over up down by from some like'.split(' '));
+let ALL = [], DF = {};
+const norm = t => (' ' + t.toLowerCase().replace(/[°º]/g,' degree ').replace(/["”]/g,' inch ').replace(/[^a-z0-9ø\- ]/g,' ') + ' ');
+function expand(t){ t = norm(t); for (const [re, to] of SYN) t = t.replace(re, to); return t; }
+const toks = t => [...new Set(t.split(/[\s\-]+/).filter(w => w && !STOP.has(w) && !/^\d/.test(w)))];
+const stem = w => w.replace(/(es|s)$/,'').replace(/ed$/,'');
+function shapeOf(t){ const r = t.toLowerCase();
+  if (/\boval\b/.test(r)) return 'Oval';
+  if (/\bround\b|ø|\bdia\b|\b\d+\s*("|inch|in)?\s*round\b|spin[- ]?in/.test(r)) return 'Round';
+  if (/\d+\s*x\s*\d+|\brect|\bsquare\b|\bsq\b|boot|shoe|vane|miter/.test(r)) return 'Rectangular';
+  return ''; }
+function sizes(t){ t = t.replace(/\d+(\.\d+)?\s*(°|º|deg(ree)?s?\b)/gi, ' '); return (t.match(/\d+(\.\d+)?\s*(x\s*\d+(\.\d+)?)?\s*("|”|inch|in\b)?/gi) || []).map(s => s.trim()).filter(s => /\d/.test(s)); }
+function index(){
+  for (const f of ALL){ f.words = toks(expand(f.n + ' ' + (f.v||[]).join(' '))).map(stem); f.nw = toks(expand(f.n)).length; if (f.words.includes('van')) f.s = 'Other'; f.slug = f.i.replace(/^.*\//,'').replace(/\.webp$/,''); }
+  for (const f of ALL) for (const w of new Set(f.words)) DF[w] = (DF[w]||0) + 1;
+}
+const idf = w => Math.log(1 + ALL.length / (DF[w] || .5));
+function match(req){
+  let ex = expand(req).replace(/\bmitere?d?\b|\bmitred?\b/g, ' square ');   // shop 'mitered elbow' = square elbow (query only)
+  const want = shapeOf(ex.replace(/squareto\w+/g,' square '));
+  if (want === 'Rectangular') ex = ex.replace(/\breducer\b/g, ' transition ');   // a rectangular 'reducer' is a transition
+  const q = toks(ex).map(stem);
+  const qmax = q.reduce((a,w) => a + (DF[w] ? idf(w) : 0), 0) || 1;
+  const res = ALL.map(f => {
+    let s = 0; const fw = new Set(f.words);
+    for (const w of q) if (fw.has(w)) s += idf(w);
+    const n = norm(f.n); for (let k = 0; k < q.length - 1; k++) if (n.includes(' '+q[k]+' '+q[k+1]+' ')) s += 1.5;   // words in the same order
+    if (want && f.s === want) s *= 1.25; else if (want && f.s !== 'Other' && f.s !== want) s *= .55;
+    s -= .15 * Math.max(0, f.nw - q.length);   // prefer the plain fitting over a long special one
+    if (/icon/i.test(f.n)) s -= 3;
+    return { f, s, conf: Math.max(0, Math.min(1, s / (qmax * 1.1))) };
+  }).filter(r => r.s > 0).sort((a,b) => b.s - a.s);
+  const seen = new Set(), top = [];
+  for (const r of res){ const fam = r.f.n.replace(/\s*-\s*style.*$/i,'').replace(/\s*\(.*\)$/,''); if (seen.has(fam)) continue; seen.add(fam); top.push(r); if (top.length >= 9) break; }
+  return { top, want, unknown: q.filter(w => !DF[w]) };
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let cur = null;
+function render(){
+  const { req, nm, co, em, m } = cur, show = m.top.slice(0,3), conf = show[0] ? show[0].conf : 0, ok = conf >= .55;
+  const first = (nm.split(' ')[0] || 'there'), sz = sizes(req);
+  out.innerHTML = `
+   <div class="inbox"><span class="pill ${ok?'ok':'low'}">${ok?'Good match - ready to approve':'Not sure - check the pictures or answer it yourself'}</span>
+     <span class="meta">From ${esc(nm)}, ${esc(co)} &lt;${esc(em)}&gt;${m.want?' &middot; shape: '+m.want:''}${sz.length?' &middot; sizes: '+esc(sz.join(', ')):''}</span></div>
+   ${m.unknown.length?`<div class="meta" style="margin-bottom:8px">Words we don't have yet: <b>${esc(m.unknown.join(', '))}</b> - add them to the shop-words list once you answer.</div>`:''}
+   <div class="mail"><div class="hd"><b>To:</b> ${esc(em)} &nbsp; <b>From:</b> sales@fablink.com<br><b>Subject:</b> <span contenteditable>Your PractiCAM&trade; fitting - ${esc(req.slice(0,60))}</span></div>
+    <div class="bd"><div contenteditable>Hi ${esc(first)},<br><br>Thanks for asking about <b>&ldquo;${esc(req)}&rdquo;</b>. Here are the closest PractiCAM&trade; fittings - click any picture to see it in the fitting library:</div>
+     <div class="picks">${show.map((r,k) => `<div class="pick" data-k="${k}"><button class="sw" data-k="${k}" title="Swap for the next best match">Swap</button>
+       <a href="${FLIP}#${r.f.slug}" target="_blank" rel="noopener"><img src="../${r.f.i}" alt=""></a><div class="nm">${esc(r.f.n)}</div><div class="sc">${Math.round(r.conf*100)}% match &middot; ${r.f.s==='Other'?'Roofing, curbs &amp; more':r.f.s}</div></div>`).join('')}</div>
+     <div contenteditable>Is one of these it? Just reply with the name${sz.length?' and we\'ll show it in your size ('+esc(sz.join(', '))+')':''}. If you'd like to see it built live on your own job, <a href="${DEMO}">book a demo</a>.<br><br>Thank you,<br>FabLink Sales &middot; 844-FABLINK (844-322-5465)</div></div></div>
+   <div class="actions"><button class="approve" id="ap">Approve &amp; send</button><button class="sec" id="mine">I'll answer it myself</button></div>
+   <div class="more">Other close matches: ${m.top.slice(3,9).map(r => `<a href="${FLIP}#${r.f.slug}" target="_blank" rel="noopener">${esc(r.f.n)}</a>`).join(' &middot; ') || 'none'}</div>`;
+}
+out.addEventListener('click', e => {
+  const sw = e.target.closest('.sw'); if (sw){ const k = +sw.dataset.k, rest = cur.m.top.splice(3, 1); if (rest.length){ cur.m.top.push(cur.m.top[k]); cur.m.top[k] = rest[0]; } render(); return; }
+  if (e.target.id === 'ap') toast('DEMO: this is where the email goes out from sales@fablink.com - nothing was sent.');
+  if (e.target.id === 'mine') toast('DEMO: the request would go to your inbox for you to answer.');
+});
+function toast(t){ const el = document.getElementById('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 4000); }
+chips.innerHTML = EXAMPLES.map(x => `<button type="button">${esc(x)}</button>`).join('');
+chips.addEventListener('click', e => { const b = e.target.closest('button'); if (b){ rq.value = b.textContent; send.click(); } });
+send.addEventListener('click', () => { const req = rq.value.trim(); if (!req){ rq.focus(); return; }
+  cur = { req, nm: nm.value.trim(), co: co.value.trim(), em: em.value.trim(), m: match(req) }; thanks.style.display = 'block'; render(); });
+fetch('fittings-index.json').then(r => r.json()).then(d => { ALL = d; index(); window.MATCH = match; });
+</script></body></html>
