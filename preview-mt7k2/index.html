@@ -119,9 +119,8 @@ h1 span{background:linear-gradient(90deg,var(--cyan),#5aa8ff);-webkit-background
 @keyframes hit{0%{border-color:var(--cyan);box-shadow:0 0 0 4px rgba(0,190,240,.35)}100%{border-color:var(--ink);box-shadow:none}}
 
 /* cover + inside cover */
-.cover{position:absolute;inset:0;background:linear-gradient(150deg,var(--deep),#06264f 55%,#041a36);color:var(--fg);padding:6% 6% 5%;display:grid;grid-template-rows:auto 1fr auto;gap:3%}
-.cover::before{content:'';position:absolute;inset:0;pointer-events:none;
-  background:repeating-linear-gradient(125deg,transparent 0 22px,rgba(255,255,255,.045) 22px 37px)}
+.cover{position:absolute;inset:0;background:linear-gradient(150deg,#0479EA,#0352A6 45%,#0B1E3F);color:var(--fg);padding:6% 6% 5%;display:grid;grid-template-rows:auto 1fr auto;gap:3%}
+.cover::before{content:none} /* Matt 2026-12-14 23:00: FabLink blue gradient, no stripes */
 .cover>*{position:relative}
 .cover .holo{width:100%;height:100%;min-height:0;border:0;display:block;pointer-events:none;border-radius:6px}
 /* Matt 2026-12-14: a sharp still first (phones, email look); click it and the hologram plays */
@@ -424,7 +423,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') goTo(spread - 1);
 });
 let HOLO_ON = false;
-const HOLO_FRAME = '<iframe class="holo" src="../cover-hologram.html" title="PractiCAM fittings as holograms over a plasma table" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>';
+const HOLO_FRAME = '<iframe class="holo" src="cover-hologram.html" title="PractiCAM fittings as holograms over a plasma table" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>';
 const HOLO_STILL = '<button class="holo still" type="button" data-holo aria-label="Play the PractiCAM hologram"><img src="cover-still.jpg" alt="PractiCAM square elbow over a plasma table"><span class="play">▶ HOLOGRAM</span></button>';
 book.addEventListener('click', e => { const h = e.target.closest('[data-holo]'); if (h) { HOLO_ON = true; h.outerHTML = HOLO_FRAME; e.stopPropagation(); return; } });
 book.addEventListener('click', e => { const b = e.target.closest('[data-goto]'); if (b) { const k = +b.dataset.goto; goTo(posOfFitting(k), k); } });
