@@ -503,7 +503,7 @@ function buildTable(){
   const scr=canvasTex(480,300,(c,w,h)=>{c.scale(1.5,1.5);w=320;h=200;c.fillStyle='#0a1622';c.fillRect(0,0,w,h);c.strokeStyle='#3fd0ff';c.lineWidth=2;c.strokeRect(10,10,w-20,h-20);
     c.strokeStyle='#7fe6ff';[[24,26,80,50],[112,26,60,90],[184,26,110,40],[24,90,70,80],[184,80,50,90]].forEach(r=>c.strokeRect(...r));
     c.beginPath();c.arc(270,130,26,0,PI*2);c.stroke();c.fillStyle='#ffb347';c.fillRect(24,h-28,120,6);});
-  const scrM=new THREE.Mesh(new THREE.PlaneGeometry(.52,.34),new THREE.MeshStandardMaterial({map:scr,emissive:0xffffff,emissiveMap:scr,emissiveIntensity:.9,roughness:.9,metalness:0}));scr.userData.mat=scrM.material;
+  const scrM=new THREE.Mesh(new THREE.PlaneGeometry(.52,.34),new THREE.MeshStandardMaterial({map:scr,emissive:0xffffff,emissiveMap:scr,emissiveIntensity:.28,roughness:.9,metalness:0}));
   const housing=box(.58,.4,.06,0,1.35,-.02,dark,con);housing.rotation.x=-.35;scrM.position.set(0,1.35,.015);scrM.rotation.x=-.35;con.add(scrM);
   // drag chain (instanced links, re-laid each frame as the gantry moves)
   const NL=150,chain=new THREE.InstancedMesh(new THREE.BoxGeometry(.045,.05,.1),black,NL);g.add(chain);
