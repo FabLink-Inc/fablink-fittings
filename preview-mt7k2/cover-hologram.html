@@ -500,7 +500,7 @@ function buildTable(){
   // control console at the front corner
   const con=new THREE.Group();con.position.set(2.95,0,1.9);con.rotation.y=-.5;g.add(con);
   box(.12,1.1,.12,0,.55,0,steel,con);box(.5,.06,.3,0,1.1,0,dark,con);
-  const scr=canvasTex(320,200,(c,w,h)=>{c.fillStyle='#0a1622';c.fillRect(0,0,w,h);c.strokeStyle='#3fd0ff';c.lineWidth=2;c.strokeRect(10,10,w-20,h-20);
+  const scr=canvasTex(480,300,(c,w,h)=>{c.scale(1.5,1.5);w=320;h=200;c.fillStyle='#0a1622';c.fillRect(0,0,w,h);c.strokeStyle='#3fd0ff';c.lineWidth=2;c.strokeRect(10,10,w-20,h-20);
     c.strokeStyle='#7fe6ff';[[24,26,80,50],[112,26,60,90],[184,26,110,40],[24,90,70,80],[184,80,50,90]].forEach(r=>c.strokeRect(...r));
     c.beginPath();c.arc(270,130,26,0,PI*2);c.stroke();c.fillStyle='#ffb347';c.fillRect(24,h-28,120,6);});
   const scrM=new THREE.Mesh(new THREE.PlaneGeometry(.52,.34),new THREE.MeshStandardMaterial({map:scr,emissive:0xffffff,emissiveMap:scr,emissiveIntensity:.9}));
@@ -511,7 +511,7 @@ function buildTable(){
   function layChain(gx){const x0=-2.45,xm=(x0+gx)/2,r=.09,yb=.98,zc=-1.86,pts=[];
     for(let x=x0;x<xm;x+=.05)pts.push([x,yb,0]);for(let a=0;a<PI;a+=.05/r)pts.push([xm+r*Math.sin(a),yb+r-r*Math.cos(a),a]);for(let x=xm;x>x0-1&&x<gx;x+=.05)pts.push([x,yb+2*r,PI]);
     for(let i=0;i<NL;i++){if(i<pts.length){const[x,yy,a]=pts[i];q.setFromAxisAngle(V(0,0,1),a);mm.compose(V(x,yy,zc),q,sc);}else mm.compose(V(0,-5,0),q.identity(),zero);chain.setMatrixAt(i,mm);}chain.instanceMatrix.needsUpdate=true;}
-  return {group:g,gantry,carriage,layChain,paint};
+  return {group:g,gantry,carriage,layChain,paint,screen:scr};
 }
 
 /* ---------- scene ---------- */
@@ -676,6 +676,45 @@ function showFitting(i){
   const F=FITTINGS[i],n=String(i+1).padStart(2,'0');
   hud.innerHTML=`<span>Fitting ${n} / ${FITTINGS.length} · ${F.name}</span><span><b>${F.sector||'PractiCAM single wall'} ·</b> ${F.size}</span>`;
   chipEls.forEach((b,k)=>b.setAttribute('aria-current',String(k===i)));
+  consolePic(F.name);
+}
+
+/* ---------- control console: mini PractiCAM picture of the fitting in the hologram (Matt 2026-12-15) ---------- */
+// hologram name -> flipbook fitting name (only the same fitting or its own variant; no match = plain screen)
+const CON_PIC={'Rectangular Straight Duct':'Rectangular Straight Duct','Radius Elbow 90°':'Radius Elbow','Square-to-Round':'Square-to-Round',
+ 'Curb Adaptor':'Curb Adaptor','Round Tee with Square Tap':'Round Tee with Square Tap','Double Transition Offset':'Double Transition Offset Left',
+ 'Oval Elbow Soft Gored 5':'Oval Elbow Soft Gored 3','Radius Tee':'Radius Tee','Round Conical Cross with Conical Taps':'Round Conical Cross with Conical Taps',
+ 'Square Louver':'Square Louver','Round Tee with LoLoss Tap':'Round Tee with LoLoss Tap','Square Tee':'Square Tee','Oval Straight Duct':'No Waste Oval Straight Duct',
+ '45° Boot Tap':'45 Degree Boot Tap','Finished Length Transition':'Finished Length Transition','Round 90° Elbow, 5 Gore':'Round Elbow Gored N',
+ "Radial Bird's Mouth":'Radial Bearsmouth','Deco Top Canopy':'Deco Top 1','Aspen Canopy':'Aspen','Pyramid Canopy':'Pyramid','Roof Curb':'Roof Curb ',
+ 'Leader Head':'Leader Head 5 Side','Scupper':'Scupper','Dust Nozzle':'Dust Noozles','Square-to-Round, Rounded Corners':'Finished Length Square-to-Round (Round Corners)',
+ 'Radial Plenum Box':'Radial Box 1','Register Box with Oval Tap':'Register Box with Round/Oval Tap',
+ 'Angled Gooseneck with Filter Rack on Roof Curb':'Angled  Gooseneck with Filter Rack on Roof Curb','Square Elbow with Filter Rack':'Square Elbow with Filter Rack',
+ 'Round Lateral Y-Branch':'Round Y-Branch'};
+let conIdx=null;const conImgs={};let conWant='';
+fetch('fittings-index.json').then(r=>r.json()).then(d=>{conIdx={};d.forEach(x=>{conIdx[x.n]=x.i;});consolePic(conWant);}).catch(()=>{});
+function consolePic(name){
+  conWant=name;const scr=table.screen;if(!scr||!conIdx)return;
+  const src=conIdx[CON_PIC[name]];if(!src)return drawConsole(null);
+  let im=conImgs[src];
+  if(!im){im=conImgs[src]=new Image();im.onload=()=>{if(conWant===name)drawConsole(im);};im.src=src;}
+  else if(im.complete)drawConsole(im);
+}
+function drawConsole(im){
+  const scr=table.screen,c=scr.image;
+  const x=c.getContext('2d'),w=c.width,h=c.height;x.setTransform(1,0,0,1,0,0);
+  x.fillStyle='#0a1622';x.fillRect(0,0,w,h);
+  if(im){
+    x.fillStyle='#1b3a63';x.fillRect(0,0,w,26);x.fillStyle='#e8f4ff';x.font='bold 16px Segoe UI,Arial,sans-serif';x.textBaseline='middle';x.fillText('PractiCAM™',10,13);
+    x.fillStyle='#ffffff';x.fillRect(8,32,w-16,h-40);
+    const s=Math.min((w-24)/im.width,(h-48)/im.height);const iw=im.width*s,ih=im.height*s;
+    x.imageSmoothingQuality='high';x.drawImage(im,(w-iw)/2,32+(h-40-ih)/2,iw,ih);
+  } else {
+    x.strokeStyle='#3fd0ff';x.lineWidth=3;x.strokeRect(14,14,w-28,h-28);x.strokeStyle='#7fe6ff';x.lineWidth=2;
+    [[36,40,120,75],[168,40,90,135],[276,40,165,60],[36,135,105,120],[276,120,75,135]].forEach(r=>x.strokeRect(...r));
+    x.beginPath();x.arc(405,195,39,0,Math.PI*2);x.stroke();x.fillStyle='#ffb347';x.fillRect(36,h-42,180,9);
+  }
+  scr.needsUpdate=true;
 }
 
 /* ---------- carousel: build up, spin, dissolve, next ---------- */
