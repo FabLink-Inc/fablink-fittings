@@ -63,7 +63,7 @@ html,body{margin:0;height:100%;background:transparent!important;overflow:hidden}
   <div class="stage" id="stage"><canvas id="cv" aria-label="Hologram of a duct fitting above a plasma cutting table"></canvas><div class="hud" id="hud"></div><div class="progress"><i id="prog"></i></div></div>
 
   <div class="controls" id="controls"></div>
-  <div class="fittings"><span>Fittings (single wall)</span><div class="chips" id="chips"></div></div>
+  <div class="fittings"><span>Fittings</span><div class="chips" id="chips"></div></div>
 
   <section class="notes">
     <div>
@@ -271,6 +271,154 @@ const FITTINGS=[
    collar(-12*k,20*k,32*k);collar(15*k,14*k,33*k);
    return g;}},
 ];
+
+
+/* ---------- Matt's hologram additions (list 2026-12-14, built night of 2026-12-15): one or more per sector ---------- */
+function edgesOf(geo,th=28){return Array.from(new THREE.EdgesGeometry(geo,th).attributes.position.array);}
+function solid(geo,th=28){return {meshes:[geo],strong:edgesOf(geo,th),faint:[]};}
+function facePart(polys){ // flat polygons (arrays of V) -> fan-triangulated faces + outlines
+  const pos=[],idx=[],strong=[];
+  polys.forEach(p=>{const b=pos.length/3;p.forEach(q=>pos.push(q.x,q.y,q.z));for(let i=1;i<p.length-1;i++)idx.push(b,b+i,b+i+1);poly(strong,p,true);});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+  return {meshes:[g],strong,faint:[]};}
+function boxOpen(x0,y0,z0,x1,y1,z1,open=['top']){ // box with some faces left off (duct-like)
+  const F={bottom:[V(x0,y0,z0),V(x1,y0,z0),V(x1,y0,z1),V(x0,y0,z1)],top:[V(x0,y1,z0),V(x1,y1,z0),V(x1,y1,z1),V(x0,y1,z1)],
+    front:[V(x0,y0,z1),V(x1,y0,z1),V(x1,y1,z1),V(x0,y1,z1)],back:[V(x0,y0,z0),V(x1,y0,z0),V(x1,y1,z0),V(x0,y1,z0)],
+    left:[V(x0,y0,z0),V(x0,y0,z1),V(x0,y1,z1),V(x0,y1,z0)],right:[V(x1,y0,z0),V(x1,y0,z1),V(x1,y1,z1),V(x1,y1,z0)]};
+  return facePart(Object.keys(F).filter(k=>!open.includes(k)).map(k=>F[k]));}
+function flatPlate(outer,holes=[],t=.04){ // 2D part: outer [[x,z]...] + holes, laid flat on the table
+  const s=new THREE.Shape(outer.map(([x,z])=>new THREE.Vector2(x,z)));
+  holes.forEach(h=>s.holes.push(new THREE.Path(h.map(([x,z])=>new THREE.Vector2(x,z)))));
+  const g=new THREE.ExtrudeGeometry(s,{depth:t,bevelEnabled:false,curveSegments:24});g.rotateX(PI/2);return solid(g,20);}
+function roundRect(w,d,rc,n=64){ // rounded rectangle, same 64-point order as rectPts / circle (ray cast from the centre)
+  const hw=w/2,hd=d/2,inside=(x,y)=>{const ax=Math.abs(x),ay=Math.abs(y);if(ax>hw||ay>hd)return false;if(ax>hw-rc&&ay>hd-rc)return Math.hypot(ax-(hw-rc),ay-(hd-rc))<=rc;return true;};
+  const pts=[];for(let i=0;i<n;i++){const t=i/n*PI*2,c=Math.cos(t),s=Math.sin(t);let lo=0,hi=Math.hypot(hw,hd);for(let k=0;k<30;k++){const m=(lo+hi)/2;inside(m*c,m*s)?lo=m:hi=m;}pts.push([lo*c,lo*s]);}return pts;}
+const holesRing=(R,r,n,seg=20)=>Array.from({length:n},(_,k)=>{const a=k/n*PI*2,cx=R*Math.cos(a),cz=R*Math.sin(a);return Array.from({length:seg},(_,j)=>{const b=j/seg*PI*2;return[cx+r*Math.cos(b),cz+r*Math.sin(b)];});});
+const circ2=(r,seg=48,cx=0,cz=0)=>Array.from({length:seg},(_,j)=>{const b=j/seg*PI*2;return[cx+r*Math.cos(b),cz+r*Math.sin(b)];});
+function collarAt(P,dir,r,len,sec){ // short round (or given section) collar sticking out of a face along dir
+  const up=Math.abs(dir.y)>.9?V(1,0,0):V(0,1,0),e1=dir.clone().cross(up).normalize(),e2=dir.clone().cross(e1).normalize(),S=sec||circle(r);
+  const ring=o=>S.map(([u,v])=>P.clone().addScaledVector(dir,o).addScaledVector(e1,u).addScaledVector(e2,v));
+  const a=ring(0),b=ring(len),strong=[];poly(strong,a,true);poly(strong,b,true);[0,16,32,48].forEach(k=>strong.push(a[k].x,a[k].y,a[k].z,b[k].x,b[k].y,b[k].z));
+  return {meshes:[ringsGeometry([a,b])],strong,faint:[]};}
+function filterRack(x0,y0,z0,x1,y1,z1,n=5){ // rack box + V filter pleats on the faint layer
+  const g=boxOpen(x0,y0,z0,x1,y1,z1,['left','right']);const dz=(z1-z0)/n;
+  for(let i=0;i<n;i++){const za=z0+i*dz,zm=za+dz/2,zb=za+dz,xm=(x0+x1)/2;for(const y of[y0,y1])g.faint.push(x0,y,za,xm,y,zm,xm,y,zm,x0,y,zb);
+    g.faint.push(xm,y0,zm,xm,y1,zm);}
+  return g;}
+
+const NEW_FITTINGS=[
+ // Roofing elements / canopies
+ {sector:'Roofing · canopy',name:'Deco Top Canopy',size:'36 × 18 base · hipped top on 4 legs',build:()=>{
+   const W=2.2,D=1.1,h=.32,lg=.38,rw=.9,rd=.18,rh=.55,y0=lg,y1=lg+h;
+   const skirt=boxOpen(-W/2,y0,-D/2,W/2,y1,D/2,['top','bottom']);
+   const A=[V(-W/2,y1,-D/2),V(W/2,y1,-D/2),V(W/2,y1,D/2),V(-W/2,y1,D/2)],B=[V(-rw/2,y1+rh,-rd/2),V(rw/2,y1+rh,-rd/2),V(rw/2,y1+rh,rd/2),V(-rw/2,y1+rh,rd/2)];
+   const roof=facePart([[A[0],A[1],B[1],B[0]],[A[1],A[2],B[2],B[1]],[A[2],A[3],B[3],B[2]],[A[3],A[0],B[0],B[3]],B]);
+   const legs=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([sx,sz])=>boxOpen(sx*W/2-(sx>0?.14:0),0,sz*D/2-(sz>0?.14:0),sx*W/2+(sx<0?.14:0),y0,sz*D/2+(sz<0?.14:0),[]));
+   return combine(skirt,roof,...legs);}},
+ {sector:'Roofing · canopy',name:'Aspen Canopy',size:'Ø36 cap over Ø16 neck · 3 straps',build:()=>{
+   const neck=solid(new THREE.CylinderGeometry(.42,.42,.9,48,1,true).translate(0,.45,0),30);
+   const cap=solid(new THREE.ConeGeometry(1.15,.5,48,1,true).translate(0,1.35,0),30);
+   const lip=solid(new THREE.CylinderGeometry(1.15,1.15,.1,48,1,true).translate(0,1.05,0),30);
+   const s={meshes:[],strong:[],faint:[]};[0,2,4].forEach(k=>{const a=k/6*PI*2;s.strong.push(.42*Math.cos(a),.9,.42*Math.sin(a),1.05*Math.cos(a),1.1,1.05*Math.sin(a));});
+   return combine(neck,cap,lip,s);}},
+ {sector:'Roofing · canopy',name:'Pyramid Canopy',size:'30 × 30 pyramid over 14 × 14 neck',build:()=>{
+   const neck=boxOpen(-.4,0,-.4,.4,.9,.4,['top','bottom']),W=1.2,y=1.1,ap=1.6;
+   const base=[V(-W,y,-W),V(W,y,-W),V(W,y,W),V(-W,y,W)],T=V(0,ap,0);
+   const roof=facePart([[base[0],base[1],T],[base[1],base[2],T],[base[2],base[3],T],[base[3],base[0],T]]);
+   const hem=boxOpen(-W,y-.08,-W,W,y,W,['top','bottom']);
+   const legs={meshes:[],strong:[],faint:[]};[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b])=>legs.strong.push(.4*a,.9,.4*b,W*.8*a,y,W*.8*b));
+   return combine(neck,roof,hem,legs);}},
+ // Curbs
+ {sector:'Curbs',name:'Roof Curb',size:'96 × 48 × 14 high · 2 cross rails · nailer',build:()=>{
+   const L=2.6,D=1.3,H=.38,t=.05,g=combine(boxOpen(-L/2,0,-D/2,L/2,H,D/2,['top','bottom']),boxOpen(-L/2+t,0,-D/2+t,L/2-t,H,D/2-t,['top','bottom']));
+   [-L/6,L/6].forEach(x=>{const r=facePart([[V(x,0,-D/2),V(x,0,D/2),V(x,H,D/2),V(x,H,-D/2)]]);g.meshes.push(...r.meshes);g.strong.push(...r.strong);});
+   flangeOut(g,L,D,H,.09);return g;}},
+ // Leader heads / scuppers
+ {sector:'Architectural · leader head',name:'Leader Head',size:'16 × 8 top · Ø4 outlet · 24 ga',build:()=>{
+   const Wt=1.3,Dt=.65,Wb=.55,Db=.42,H=.95,y0=.55;
+   const top=[V(-Wt/2,y0+H,0),V(Wt/2,y0+H,0),V(Wt/2,y0+H,Dt),V(-Wt/2,y0+H,Dt)],bot=[V(-Wb/2,y0,0),V(Wb/2,y0,0),V(Wb/2,y0,Db),V(-Wb/2,y0,Db)];
+   const body=facePart([[top[0],top[1],bot[1],bot[0]],[top[1],top[2],bot[2],bot[1]],[top[2],top[3],bot[3],bot[2]],[top[3],top[0],bot[0],bot[3]],bot]);
+   const lip=boxOpen(-Wt/2-.05,y0+H,-.02,Wt/2+.05,y0+H+.1,Dt+.06,['top','bottom','back']);
+   const out=collarAt(V(0,y0,Db/2),V(0,-1,0),.17,.55);
+   return combine(body,lip,out);}},
+ {sector:'Architectural · scupper',name:'Scupper',size:'12 × 6 through-wall · 20 × 14 face flange',build:()=>{
+   const w=.8,h=.4,L=1.1,face=facePart([[V(-.75,-.55,0),V(.75,-.55,0),V(.75,.55,0),V(-.75,.55,0)]]);
+   const box=boxOpen(-w/2,-h/2,0,w/2,h/2,L,['top','back','front']);
+   const lipF=facePart([[V(-w/2,-h/2,L),V(w/2,-h/2,L),V(w/2,-h/2-.12,L+.18),V(-w/2,-h/2-.12,L+.18)]]);
+   const hole=rectPts(w,h).map(([u,v])=>V(u,v,0));poly(face.strong,hole,true);
+   return combine(face,box,lipF);}},
+ // Wall panels
+ {sector:'Architectural · wall panel',name:'Ribbed Wall Panel',size:'36" cover · 1-1/2" ribs @ 12" · 26 ga',build:()=>{
+   const prof=[];const W=2.4,ribs=4,rh=.12,pitch=W/ribs;
+   for(let i=0;i<ribs;i++){const x=-W/2+i*pitch;prof.push([x,0],[x+pitch*.35,0],[x+pitch*.42,rh],[x+pitch*.58,rh],[x+pitch*.65,0]);}prof.push([W/2,0]);
+   const H=1.8,a=prof.map(([x,z])=>V(x,0,z)),b=prof.map(([x,z])=>V(x,H,z));
+   const pos=[],idx=[];a.forEach(p=>pos.push(p.x,p.y,p.z));b.forEach(p=>pos.push(p.x,p.y,p.z));const n=a.length;
+   for(let i=0;i<n-1;i++)idx.push(i,i+1,n+i,i+1,n+i+1,n+i);
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+   const strong=[],faint=[];poly(strong,a,false);poly(strong,b,false);a.forEach((p,i)=>((i%5===2||i%5===3)?strong:faint).push(p.x,0,p.z,p.x,H,p.z));
+   return {meshes:[g],strong,faint};}},
+ // Louvers
+ {sector:'Louvers',name:'Round Louver',size:'Ø24 · 9 blades · 18 ga',build:()=>{
+   const R=.75,D=.36,g=solid(new THREE.CylinderGeometry(R,R,D,64,1,true).rotateX(PI/2),30),nb=9;
+   g.strong.push(...collarAt(V(0,0,D/2),V(0,0,1),R*1.12,.02).strong);
+   const pos=[],idx=[];
+   for(let i=0;i<nb;i++){const y=-R+2*R*(i+.5)/nb,c=Math.sqrt(Math.max(0,R*R-y*y))*.97,dy=R/nb*.8;
+     const q=[V(-c,y-dy,-D/2+.02),V(c,y-dy,-D/2+.02),V(c,y+dy,D/2-.02),V(-c,y+dy,D/2-.02)],b=pos.length/3;q.forEach(p=>pos.push(p.x,p.y,p.z));idx.push(b,b+1,b+2,b,b+2,b+3);
+     poly(g.strong,[q[3],q[2]],false);poly(g.faint,[q[0],q[1]],false);}
+   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));bg.setIndex(idx);bg.computeVertexNormals();g.meshes.push(bg);
+   return g;}},
+ {sector:'Louvers',name:'Drainable Louver',size:'36 × 24 · chevron drain blades · 16 ga',build:()=>{
+   const W=1.6,H=1.1,D=.4,g=boxOpen(-W/2,-H/2,-D/2,W/2,H/2,D/2,['front','back']),nb=8,pos=[],idx=[];
+   for(let i=0;i<nb;i++){const y=-H/2+H*(i+.5)/nb,dy=H/nb*.45;
+     const P=[V(-W/2,y-dy,-D/2),V(W/2,y-dy,-D/2),V(W/2,y+dy*.4,0),V(-W/2,y+dy*.4,0),V(-W/2,y-dy*.2,D/2),V(W/2,y-dy*.2,D/2)];
+     const b=pos.length/3;P.forEach(p=>pos.push(p.x,p.y,p.z));idx.push(b,b+1,b+2,b,b+2,b+3,b+3,b+2,b+5,b+3,b+5,b+4);
+     poly(g.strong,[P[3],P[2]],false);poly(g.faint,[P[4],P[5]],false);}
+   const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));bg.setIndex(idx);bg.computeVertexNormals();g.meshes.push(bg);
+   return g;}},
+ // Flat pattern / 2D parts (cut on the table)
+ {sector:'2D parts',name:'Flange, N Holes',size:'Ø24 OD · Ø18 ID · 8 bolt holes · 3/16 plate',build:()=>flatPlate(circ2(1,72),[circ2(.72,72),...holesRing(.86,.045,8)])},
+ {sector:'2D parts',name:'Module Plate',size:'48 × 24 · slots + knockouts',build:()=>{
+   const W=2.4,D=1.2,o=[[-W/2,-D/2],[W/2,-D/2],[W/2,D/2],[-W/2,D/2]],slot=(cx,cz,l,r)=>[...arc([cx+l/2,cz],r,-PI/2,PI/2,10),...arc([cx-l/2,cz],r,PI/2,PI*1.5,10)];
+   return flatPlate(o,[slot(-.6,-.3,.5,.06),slot(-.6,.3,.5,.06),slot(.6,-.3,.5,.06),slot(.6,.3,.5,.06),circ2(.25,48),circ2(.05,16,-1.05,-.45),circ2(.05,16,1.05,-.45),circ2(.05,16,-1.05,.45),circ2(.05,16,1.05,.45)]);}},
+ {sector:'2D parts',name:'Gusset Bracket',size:'12 × 12 · 3 holes · 1/4 plate',build:()=>flatPlate([[-.8,-.8],[.8,-.8],[.8,-.55],[-.55,.8],[-.8,.8]],[circ2(.07,20,-.55,-.55),circ2(.07,20,.5,-.6),circ2(.07,20,-.6,.5)])},
+ // Industrial metal (welded)
+ {sector:'Industrial · welded',name:'Floor Sweep',size:'24 × 2 mouth → Ø6 · welded · 16 ga',build:()=>{
+   const g=sweep({path:[[0,0],[0,.08],[.2,.55],[.6,.9],[.6,1.15]],secA:roundRect(1.6,.12,.05),secB:circle(.24),tAt:i=>[0,0,.55,1,1][i],strongRings:[0,1,3,4],faintRings:[2],longS:[0,16,32,48]});
+   return g;}},
+ {sector:'Industrial · welded',name:'Dust Nozzle',size:'Ø6 → 10 × 2 flat · welded',build:()=>
+   sweep({path:[[0,0],[0,.3],[0,1.3],[0,1.4]],fixed:[1,0],secA:circle(.3),secB:stadium(1.1,.18),tAt:i=>[0,0,1,1][i],strongRings:[0,1,2,3],longS:[0,16,32,48],longF:[8,24,40,56]})},
+ {sector:'Industrial · welded',name:'Square-to-Round, Rounded Corners',size:'20 × 20 R3 → Ø14 · welded · 14 ga',build:()=>
+   sweep({path:[[0,-.12],[0,0],[0,1],[0,1.12]],fixed:[1,0],secA:roundRect(1.2,1.2,.22),secB:circle(.45),tAt:i=>[0,0,1,1][i],strongRings:[0,1,2,3],longS:[0,8,16,24,32,40,48,56],longF:[4,12,20,28,36,44,52,60]})},
+ // Plenums
+ {sector:'Plenums',name:'Radial Plenum Box',size:'30 × 30 × 14 · Ø16 inlet · 6 radial Ø8 outlets',build:()=>{
+   const W=1.5,H=.7,g=boxOpen(-W/2,0,-W/2,W/2,H,W/2,[]),parts=[g,collarAt(V(0,H,0),V(0,1,0),.4,.35)];
+   [[V(W/2,H/2,-.35),V(1,0,0)],[V(W/2,H/2,.35),V(1,0,0)],[V(-W/2,H/2,-.35),V(-1,0,0)],[V(-W/2,H/2,.35),V(-1,0,0)],[V(0,H/2,W/2),V(0,0,1)],[V(0,H/2,-W/2),V(0,0,-1)]].forEach(([P,d])=>parts.push(collarAt(P,d,.2,.32)));
+   return combine(...parts);}},
+ {sector:'Plenums',name:'Register Box with Oval Tap',size:'14 × 6 register · Ø8 ovalized tap',build:()=>{
+   const W=1.5,D=.65,H=.7,g=boxOpen(-W/2,0,-D/2,W/2,H,D/2,['bottom']);flangeOut(g,W,D,0,.12);
+   return combine(g,collarAt(V(0,H*.55,-D/2),V(0,0,-1),0,.45,stadium(.7,.42)));}},
+ // Filter racks
+ {sector:'Filter racks',name:'Angled Gooseneck with Filter Rack on Roof Curb',size:'24 × 24 gooseneck · 2" filters · on curb',build:()=>{
+   const curb=boxOpen(-.75,0,-.75,.75,.35,.75,['top','bottom']);flangeOut(curb,1.5,1.5,.35,.08);
+   const neck=sweep({path:join(lin([0,.35],[0,1.3],2),arc([.55,1.3],.55,PI,PI/4,14)),secA:rectPts(.9,.9),strongRings:[0,2,16],faintRings:every(16,4,4),longS:RC});
+   const end=neck.fr[neck.fr.length-1],P=end.P,dir=V(Math.cos(PI/4),Math.sin(PI/4),0).normalize();
+   const C=P.clone().addScaledVector(V(1,-1,0).normalize(),.0);const rack=filterRack(-.2,-.5,-.55,.2,.5,.55,6);
+   rack.meshes.forEach(m=>{m.rotateZ(-PI/4);m.translate(C.x+.2,C.y-.2,0);});
+   const rot=arr=>{for(let i=0;i<arr.length;i+=3){const x=arr[i],y=arr[i+1],c=Math.cos(-PI/4),s=Math.sin(-PI/4);arr[i]=x*c-y*s+C.x+.2;arr[i+1]=x*s+y*c+C.y-.2;}};rot(rack.strong);rot(rack.faint);
+   return combine(curb,neck,rack);}},
+ {sector:'Filter racks',name:'Square Elbow with Filter Rack',size:'20 × 20 elbow · 2" filter rack on inlet',build:()=>{
+   const path=[[0,-.2],[0,.5],[.7,.5],[1.1,.5]],w=.9,d=.9;
+   const el=sweep({path,secA:rectPts(w,d),strongRings:[0,1,3],faintRings:[2],longS:RC});
+   const rack=filterRack(-.6,-.6,-.6,.6,-.2,.6,6);
+   return combine(el,rack);}},
+ // Duct
+ {sector:'Duct',name:'Round Lateral Y-Branch',size:'Ø16 main · Ø10 45° branch · 26 ga',build:()=>{
+   const r=.42,main=roundMain(r),a=PI/4;
+   const br=sweep({path:[[.0,.2],[.75*Math.cos(a),.2+.75*Math.sin(a)],[1.05*Math.cos(a),.2+1.05*Math.sin(a)]],secA:circle(.27),strongRings:[1,2],flanges:[2],flangeScale:1.06,longS:[16,48],longF:roundLong});
+   return combine(main,br);}},
+];
+
+FITTINGS.push(...NEW_FITTINGS);
 
 /* ---------- shaders ---------- */
 const holoVert=`varying vec3 vN;varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
@@ -526,7 +674,7 @@ function showFitting(i){
   inner.position.copy(c).multiplyScalar(-1);holo.scale.setScalar(1.93/Math.max(sz.x,sz.y,sz.z));holo.position.copy(center);
   holo.updateMatrixWorld(true);const wb=new THREE.Box3().setFromObject(holo);yMin=wb.min.y-.08;yMax=wb.max.y+.08;U.uY0.value=yMin;U.uY1.value=yMax;
   const F=FITTINGS[i],n=String(i+1).padStart(2,'0');
-  hud.innerHTML=`<span>Fitting ${n} / ${FITTINGS.length} · ${F.name}</span><span><b>PractiCAM single wall ·</b> ${F.size}</span>`;
+  hud.innerHTML=`<span>Fitting ${n} / ${FITTINGS.length} · ${F.name}</span><span><b>${F.sector||'PractiCAM single wall'} ·</b> ${F.size}</span>`;
   chipEls.forEach((b,k)=>b.setAttribute('aria-current',String(k===i)));
 }
 
@@ -970,7 +1118,7 @@ seg('Look','look',LOOKS,buildEnv);seg('Colour','style',STYLES,()=>{buildEnv();fo
 const chips=document.getElementById('chips');
 const chipEls=FITTINGS.map((F,i)=>{const b=document.createElement('button');b.type='button';b.id=`fit-${i}`;b.innerHTML=`<small>${String(i+1).padStart(2,'0')}</small><span>${F.name}</span>`;b.onclick=()=>goTo(i);chips.appendChild(b);return b;});
 
-applyBackground();buildEnv();goTo(0);
+applyBackground();buildEnv();{const q=new URLSearchParams(location.search),f=parseInt(q.get('fit'));if(q.has('hold'))state.auto=false;goTo(isNaN(f)?0:f-1);if(q.has('hold')){phase='show';pt=0;U.uRev.value=9;}}
 for(const p of ['practipipe','estimation','logo','practicad','practirev']){const S=sceneFor(p);S.g.visible=true;planAnim=S.anim;PU.uDraw.value=99;S.anim(0,0,6);}
 renderer.compile(scene,camera);renderer.render(scene,camera); // one hidden warm-up frame: every scene's buffers reach the GPU before the first flip
 Object.values(PLAN_TEX).forEach(t=>renderer.initTexture(t));
