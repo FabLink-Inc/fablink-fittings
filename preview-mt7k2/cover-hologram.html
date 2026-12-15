@@ -1158,6 +1158,10 @@ const chips=document.getElementById('chips');
 const chipEls=FITTINGS.map((F,i)=>{const b=document.createElement('button');b.type='button';b.id=`fit-${i}`;b.innerHTML=`<small>${String(i+1).padStart(2,'0')}</small><span>${F.name}</span>`;b.onclick=()=>goTo(i);chips.appendChild(b);return b;});
 
 applyBackground();buildEnv();{const q=new URLSearchParams(location.search),f=parseInt(q.get('fit'));if(q.has('hold'))state.auto=false;goTo(isNaN(f)?0:f-1);if(q.has('hold')){phase='show';pt=0;U.uRev.value=9;}}
+// Matt 2026-12-15: click the hologram (or arrow keys / space) = jump straight to the next one, shown whole at once, and stay there
+{const jump=d=>{state.auto=false;const a=document.getElementById('auto');if(a)a.setAttribute('aria-pressed','false');goTo(state.idx+d);phase='show';pt=0;U.uRev.value=9;};
+ document.getElementById('cv').addEventListener('click',()=>jump(1));
+ addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();jump(1);}else if(e.key==='ArrowLeft'){e.preventDefault();jump(-1);}});}
 for(const p of ['practipipe','estimation','logo','practicad','practirev']){const S=sceneFor(p);S.g.visible=true;planAnim=S.anim;PU.uDraw.value=99;S.anim(0,0,6);}
 renderer.compile(scene,camera);renderer.render(scene,camera); // one hidden warm-up frame: every scene's buffers reach the GPU before the first flip
 Object.values(PLAN_TEX).forEach(t=>renderer.initTexture(t));
