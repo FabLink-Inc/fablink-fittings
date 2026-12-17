@@ -40,7 +40,7 @@ header{display:grid;gap:6px}
 .learn a{padding:6px 12px;border:1px solid #2f8fe6;border-radius:999px;color:#cfeaff;text-decoration:none;font-weight:600;white-space:nowrap}
 .learn a:hover,.learn a:focus-visible{background:#0479ea;color:#fff}
 @media (max-width:560px){.learn span{width:100%}}
-.brand{display:inline-block;width:max-content;margin-bottom:6px}.brand img{height:54px;display:block}
+.brand{display:inline-block;width:max-content;margin-bottom:6px}.brand img{height:clamp(66px,7vw,80px);display:block} /* Matt 12/17: bigger logo */
 .eyebrow{font:500 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cyan)}
 h1{font:700 clamp(28px,4.4vw,46px)/1.05 var(--display);margin:0;text-wrap:balance;letter-spacing:.01em}
 h1 span{background:linear-gradient(90deg,var(--cyan),#5aa8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
