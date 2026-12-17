@@ -420,7 +420,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') goTo(spread + 1);
   if (e.key === 'ArrowLeft') goTo(spread - 1);
 });
-let HOLO_ON = false;
+let HOLO_ON = !matchMedia('(prefers-reduced-motion: reduce)').matches; // Matt 12/16: hologram plays on its own
 const HOLO_FRAME = '<iframe class="holo" src="cover-hologram.html" title="PractiCAM fittings as holograms over a plasma table" loading="lazy" tabindex="-1" aria-hidden="true"></iframe>';
 const HOLO_STILL = '<button class="holo still" type="button" data-holo aria-label="Play the PractiCAM hologram"><img src="cover-still.jpg" alt="PractiCAM square elbow over a plasma table"><span class="play">▶ HOLOGRAM</span></button>';
 book.addEventListener('click', e => { const h = e.target.closest('[data-holo]'); if (h) { HOLO_ON = true; h.outerHTML = HOLO_FRAME; e.stopPropagation(); return; } });
