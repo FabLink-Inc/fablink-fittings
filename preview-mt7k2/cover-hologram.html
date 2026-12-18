@@ -351,16 +351,16 @@ const NEW_FITTINGS=[
    const g=loftY(st,{strongRings:[0,1,-1],faintRings:[5,9]}),h=5*k,y=10*k;
    return combine(g,facePart([[V(-h,y,-h),V(h,y,-h),V(h,y,h),V(-h,y,h)]]));}},
  // Curbs
- {sector:'Curbs',tilt:.3,name:'Roof Curb',size:'63 × 40.88 → 44.5 × 40.38 · 14 high · walls + bars (PractiCAM Adaptor Curb)',build:()=>{
-   // Matt 12/17: a roof curb is a transition body - walls inside, bars across the top, flanges (PractiCAM Adaptor Curb)
-   const k=1/30,wi=63*k,di=40.88*k,wo=44.5*k,dO=40.38*k,s=2.5*k,H=14*k,ox=-2.5*k;
-   const g=loftY([{w:wi,d:di,y:0},{w:wi,d:di,y:s},{w:wo,d:dO,y:H-s,x:ox},{w:wo,d:dO,y:H,x:ox}],{strongRings:[0,1,2,3]});
+ {sector:'Curbs',tilt:.12,name:'Roof Curb',size:'63 × 40.88 → 44.5 × 40.38 · 14 high · walls + bars (PractiCAM Adaptor Curb)',build:()=>{
+   // Matt 12/18: less tilt; top like PractiCAM's Adaptor Curb - closed ends, two 16.5" openings split by a 2" bar, 3" bar across, wall inside
+   const k=1/30,wi=63*k,di=40.88*k,wo=44.5*k,dO=40.38*k,s=2.5*k,H=14*k;
+   const g=loftY([{w:wi,d:di,y:0},{w:wi,d:di,y:s},{w:wo,d:dO,y:H-s},{w:wo,d:dO,y:H}],{strongRings:[0,1,2,3]});
    flangeOut(g,wi,di,0,2.5*k);
-   const xb=-wi/2+29.5*k,xt=ox-wo/2+20.5*k,w1=[V(xb,0,-di/2),V(xb,0,di/2),V(xt,H,dO/2),V(xt,H,-dO/2)];
-   const xb2=-wi/2+15.5*k,xt2=ox-wo/2+15.5*k,w2=[V(xb2,s,-di/2),V(xb,s,-di/2),V(xt,H-s,-dO/2),V(xt2,H-s,-dO/2)];
-   const walls=facePart([w1,w2]);
-   const bars=[xt-1.5*k,xt+1.5*k+.02].map((x,j)=>{const bw=(j?2:3)*k;return boxOpen(x-bw/2,H,-dO/2,x+bw/2,H+.75*k,dO/2,['bottom']);});
-   return combine(g,walls,...bars);}},
+   const e=wo/2,c=e-4.75*k,z=dO/2,b=.75*k;
+   const top=facePart([[V(-e,H,-z),V(-c,H,-z),V(-c,H,z),V(-e,H,z)],[V(c,H,-z),V(e,H,-z),V(e,H,z),V(c,H,z)]]);
+   const bar1=boxOpen(-c,H-b,-1.5*k,c,H,1.5*k,['bottom']),bar2=boxOpen(-1*k,H-b,-z,1*k,H,z,['bottom']);
+   const xb=-wi/2+29.5*k,wall=facePart([[V(xb,0,-di/2),V(xb,0,di/2),V(0,H-b,dO/2),V(0,H-b,-dO/2)]]);
+   return combine(g,top,bar1,bar2,wall);}},
  // Leader heads / scuppers
  {sector:'Architectural · leader head',name:'Leader Head',size:'18 × 11 base · 3 steps · R2 ogee body → 4 × 4 out',build:()=>{
    // Matt 12/17 (PractiCAM OG Leader Head): 3 steps at the bottom, curved (R2 in / R2 out) body, 4 × 4 outlet, flat back
@@ -413,10 +413,11 @@ const NEW_FITTINGS=[
    return flatPlate(o,[slot(-.6,-.3,.5,.06),slot(-.6,.3,.5,.06),slot(.6,-.3,.5,.06),slot(.6,.3,.5,.06),circ2(.25,48),circ2(.05,16,-1.05,-.45),circ2(.05,16,1.05,-.45),circ2(.05,16,-1.05,.45),circ2(.05,16,1.05,.45)]);}},
  {sector:'2D parts',name:'Gusset Bracket',size:'12 × 12 · 3 holes · 1/4 plate',build:()=>flatPlate([[-.8,-.8],[.8,-.8],[.8,-.55],[-.55,.8],[-.8,.8]],[circ2(.07,20,-.55,-.55),circ2(.07,20,.5,-.6),circ2(.07,20,-.6,.5)])},
  // Industrial metal (welded)
- {sector:'Industrial · welded',name:'Floor Sweep',size:'6 × 10 mouth → Ø6 · 15.25 long · welded',build:()=>{
+ {sector:'Industrial · welded',name:'Floor Sweep',size:'8 × 10 mouth → Ø6 · 15.25 long · welded',build:()=>{
+   // Matt 12/18: a little wider (8" instead of 6")
    // Matt 12/17 (PractiCAM Floor Sweeps): round collar, square-to-round down to a 6 × 3.5 body, then it bends out
    // to the 10-deep mouth at the floor with a round back - back stays flat and straight above the bend
-   const k=1/10,W=6*k,Rb=4,st=[];
+   const k=1/10,W=8*k,Rb=4,st=[];
    for(let i=0;i<=14;i++){const y=8.25*i/14,zf=-10+6.5*(y/8.25),zb=y>=4?0:-Rb+Math.sqrt(Math.max(0,Rb*Rb-(4-y)**2));st.push({w:W,d:(zb-zf)*k,y:y*k,z:(zb+zf)/2*k});}
    const body=loftY(st,{strongRings:[0,7,14],faintRings:[3,11]});
    const top=sweep({path:[[0,8.25*k,-1.75*k],[0,14.25*k,-3*k],[0,15.25*k,-3*k]],fixed:[1,0],secA:rectPts(W,3.5*k),secB:circle(3*k),tAt:i=>[0,1,1][i],strongRings:[0,1,2],longS:RC});
@@ -431,13 +432,14 @@ const NEW_FITTINGS=[
    // Matt 12/15: opened up - wide and short, like his Finished Length Square-to-Round (Round Corners) picture
    sweep({path:[[0,-.1],[0,0],[0,.75],[0,.95]],fixed:[1,0],secA:roundRect(1.7,1.7,.25),secB:circle(.55),tAt:i=>[0,0,1,1][i],strongRings:[0,1,2,3],longS:[0,8,16,24,32,40,48,56],longF:[4,12,20,28,36,44,52,60]})},
  // Plenums
- {sector:'Plenums',tilt:.15,name:'Radial Plenum Box',size:'R50 · 45° · 12 × 10 top on a 6 wide body · 18 high (Radial Box 1)',build:()=>{
+ {sector:'Plenums',tilt:.15,name:'Radial Plenum Box',size:'R50 · 45° · 12 × 10 top on a 6 wide body 5 high · 15 high (Radial Box 1)',build:()=>{
+   // Matt 12/18: bottom part shorter (5" instead of 8")
    // Matt 12/17 (PractiCAM Radial Box 1): a curved plenum - an L-shaped box bent around a 50" radius, no taps
-   const k=1/20,Ro=50*k,sec=[[Ro,0],[Ro,18*k],[Ro-12*k,18*k],[Ro-12*k,8*k],[Ro-6*k,8*k],[Ro-6*k,0]],n=18,a0=-PI/8;
+   const k=1/20,Ro=50*k,sec=[[Ro,0],[Ro,15*k],[Ro-12*k,15*k],[Ro-12*k,5*k],[Ro-6*k,5*k],[Ro-6*k,0]],n=18,a0=-PI/8;
    const at=(r,y,a)=>V(r*Math.cos(a),y,r*Math.sin(a)),rings=[];
    for(let i=0;i<=n;i++){const a=a0+i/n*PI/4;rings.push(sec.map(([r,y])=>at(r,y,a)));}
    const strong=[],faint=[];poly(strong,rings[0],true);poly(strong,rings[n],true);sec.forEach((_,j)=>poly(strong,rings.map(r=>r[j]),false));poly(faint,rings[n/2],true);
-   const cap=a=>[[[Ro,0],[Ro,8*k],[Ro-6*k,8*k],[Ro-6*k,0]],[[Ro,8*k],[Ro,18*k],[Ro-12*k,18*k],[Ro-12*k,8*k]]].map(q=>q.map(([r,y])=>at(r,y,a)));
+   const cap=a=>[[[Ro,0],[Ro,5*k],[Ro-6*k,5*k],[Ro-6*k,0]],[[Ro,5*k],[Ro,15*k],[Ro-12*k,15*k],[Ro-12*k,5*k]]].map(q=>q.map(([r,y])=>at(r,y,a)));
    return combine({meshes:[ringsGeometry(rings)],strong,faint},facePart([...cap(a0),...cap(a0+PI/4)]));}},
  {sector:'Plenums',tilt:.15,name:'Register Box with Oval Tap',size:'14 × 6 register · Ø8 ovalized tap',build:()=>{
    // Matt 12/15 (his Register Box with Round/Oval Tap picture): a wide flat box with the ovalized tap on top, no side taps

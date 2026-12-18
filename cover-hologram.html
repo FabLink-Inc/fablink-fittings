@@ -24,6 +24,22 @@ header p{margin:0;color:var(--muted)}
 .stage canvas:active{cursor:grabbing}
 .hud{position:absolute;left:14px;top:12px;right:14px;font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--hud,#9ff3ff);text-shadow:0 0 8px currentColor;pointer-events:none;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;text-transform:uppercase}
 .hud b{font-weight:500;opacity:.65}
+
+/* Matt 2026-12-16: fitting name on the hologram (scan-in title) + pause / step buttons */
+.fname{position:absolute;left:clamp(10px,3.2%,40px);bottom:clamp(10px,5%,48px);pointer-events:none;font-family:"Chakra Petch",var(--f-display,sans-serif);color:#bff8ff;opacity:0;transition:opacity .45s;max-width:70%}
+.fname.on{opacity:1}
+.fname small{display:block;font-family:var(--f-mono,monospace);font-size:clamp(9px,1.25vw,13px);letter-spacing:.22em;text-transform:uppercase;color:#7fe9ff;opacity:.8;margin-bottom:4px}
+.fname b{display:block;font-weight:600;font-size:clamp(15px,2.9vw,34px);line-height:1.1;letter-spacing:.04em;text-shadow:0 0 6px #4ee6ff,0 0 18px rgba(46,200,255,.65);position:relative;clip-path:inset(0 100% 0 0)}
+.fname.on b{animation:fnScan .9s cubic-bezier(.2,.7,.2,1) forwards}
+.fname i{display:block;height:2px;margin-top:6px;background:linear-gradient(90deg,#4ee6ff,rgba(78,230,255,0));box-shadow:0 0 10px #4ee6ff;transform-origin:left;transform:scaleX(0)}
+.fname.on i{animation:fnLine 1.1s .15s ease-out forwards}
+@keyframes fnScan{0%{clip-path:inset(0 100% 0 0);filter:brightness(2.2)}70%{filter:brightness(1.5)}100%{clip-path:inset(0 0 0 0);filter:brightness(1)}}
+@keyframes fnLine{to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.fname b{clip-path:none!important;animation:none!important}.fname i{transform:none!important;animation:none!important}}
+.player{position:absolute;right:clamp(10px,2.4%,30px);bottom:clamp(10px,4.5%,44px);display:flex;gap:6px;z-index:3}
+.player button{font:600 14px/1 "Chakra Petch",sans-serif;color:#bff8ff;background:rgba(0,22,40,.62);border:1px solid rgba(78,230,255,.55);border-radius:8px;min-width:40px;height:36px;padding:0 10px;cursor:pointer;box-shadow:0 0 10px rgba(46,200,255,.25)}
+.player button:hover,.player button:focus-visible{background:rgba(0,60,90,.8);outline:none;border-color:#4ee6ff}
+.in-frame .player{display:none}
 .progress{position:absolute;left:0;right:0;bottom:0;height:2px;background:transparent}
 .progress i{display:block;height:100%;width:0;background:var(--hud,#9ff3ff);box-shadow:0 0 8px var(--hud,#9ff3ff)}
 .controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;font-size:13px;color:var(--muted)}
@@ -60,7 +76,7 @@ html,body{margin:0;height:100%;background:transparent!important;overflow:hidden}
     <p>Each fitting builds up out of the table, spins once, then hands over to the next. Drag to turn the view, scroll or pinch to zoom, or pick a fitting below.</p>
   </header>
 
-  <div class="stage" id="stage"><canvas id="cv" aria-label="Hologram of a duct fitting above a plasma cutting table"></canvas><div class="hud" id="hud"></div><div class="progress"><i id="prog"></i></div></div>
+  <div class="stage" id="stage"><canvas id="cv" aria-label="Hologram of a duct fitting above a plasma cutting table"></canvas><div class="hud" id="hud"></div><div class="fname" id="fname" aria-live="polite"><small></small><b></b><i></i></div><div class="player" id="player" role="group" aria-label="Hologram player"><button type="button" id="pPrev" title="Previous fitting (left arrow)" aria-label="Previous fitting">&#9664;</button><button type="button" id="pPlay" title="Pause / play (space)" aria-label="Pause">&#10074;&#10074;</button><button type="button" id="pNext" title="Next fitting (right arrow)" aria-label="Next fitting">&#9654;</button></div><div class="progress"><i id="prog"></i></div></div>
 
   <div class="controls" id="controls"></div>
   <div class="fittings"><span>Fittings</span><div class="chips" id="chips"></div></div>
@@ -210,9 +226,9 @@ const FITTINGS=[
    const tap=sweep({path:[[0,.25],[0,1.0]],fixed:[1,0],secA:sec,strongRings:[1],flanges:[1],longS:RC});
    saddle(tap.strong,sec,r,1);return combine(main,tap);}},
  {name:'Double Transition Offset', size:'24 × 16 → 14 × 10 · offset 4 × 3', build:()=>
-   transition([[0,-.15,0],[0,0,0],[.3,1,.2],[.3,1.15,.2]])},
+   transition([[0,-.12,0],[0,0,0],[.3,1,.2],[.3,1.12,.2]])},
  {name:'Square Elbow', size:'16 × 12 · turning vanes · 24 ga', build:()=>{
-   const path=[[0,-1],[0,-.5],[0,0],[.5,0],[1,0]],w=.9,d=.7;
+   const path=[[0,-.75],[0,-.4],[0,0],[.4,0],[.75,0]],w=.9,d=.7;   // Matt 12/17: fixed - straights past half the width (~4" past the throat), else the throat turns inside out
    const g=sweep({path,secA:rectPts(w,d),strongRings:[0,2,4],faintRings:[1,3],flanges:[0,-1],longS:RC,longF:[16,48]});
    const f=g.fr[2],th=g.map(f,[w/2,0]),he=g.map(f,[-w/2,0]),r=.13;
    for(let k=1;k<=5;k++){const p=th.clone().lerp(he,k/6),c=V(p.x+.707*r,p.y-.707*r,0);
@@ -236,7 +252,7 @@ const FITTINGS=[
    const r=.42,main=roundMain(r),o={fixed:[1,0],secA:circle(.36),secB:circle(.24),tAt:i=>[0,1,1][i],strongRings:[1,2],flanges:[2],flangeScale:1.06,longS:CS,longF:roundLong};
    const up=sweep({...o,path:[[0,.3],[0,.65],[0,1.0]]}),dn=sweep({...o,path:[[0,-.3],[0,-.65],[0,-1.0]]});
    saddle(up.strong,circle(.36),r,1);saddle(dn.strong,circle(.36),r,-1);return combine(main,up,dn);}},
- {name:'Transition', size:'24 × 16 → 14 × 10 · 24 ga', build:()=>transition([[0,-.15],[0,0],[0,.9],[0,1.05]])},
+ {name:'Transition', size:'24 × 16 → 14 × 10 · 24 ga', build:()=>transition([[0,-.12],[0,0],[0,.9],[0,1.02]])},
  {name:'Square Louver', size:'24 × 20 · 45° blades · 18 ga', build:()=>{
    const H=1.2,W=1.4,D=.32,g=sweep({path:lin([-D/2,0],[D/2,0],1),fixed:[0,1],secA:rectPts(H,W),strongRings:[0,1],flanges:[1],flangeScale:1.12,longS:RC});
    const pos=[],idx=[],nb=7;
@@ -244,20 +260,16 @@ const FITTINGS=[
      q.forEach(p=>pos.push(p.x,p.y,p.z));idx.push(b,b+1,b+2,b,b+2,b+3);poly(g.strong,[q[0],q[1]],false);poly(g.strong,[q[3],q[2]],false);poly(g.faint,[q[1],q[2]],false);}
    const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));bg.setIndex(idx);bg.computeVertexNormals();g.meshes.push(bg);
    return g;}},
- {name:'Round Tee with LoLoss Tap', size:'Ø16 main · Ø8 LoLoss tap · 26 ga', build:()=>{
-   const r=.42,main=roundMain(r),sec=rectPts(.8,.42);
-   const tap=sweep({path:[[-.2,.3],[0,.72],[0,1.05]],fixed:[1,0],secA:sec,secB:circle(.21),tAt:i=>[0,1,1][i],strongRings:[1,2],flanges:[2],flangeScale:1.06,longS:RC});
-   saddle(tap.strong,sec,r,1,-.2);return combine(main,tap);}},
  {name:'Square Tee', size:'20 × 16 main · 12 × 12 branch · 24 ga', build:()=>
    combine(rectMain(.8,1.0,1.3),sweep({path:[[0,.4],[0,1.15]],fixed:[1,0],secA:rectPts(.6,.7),strongRings:[0,1],flanges:[1],longS:RC}))},
  {name:'Oval Straight Duct', size:'22 × 12 oval · 24 ga', build:()=>
    sweep({path:lin([-1.25,0],[1.25,0],4),fixed:[0,1],secA:stadium(.55,1.05),strongRings:[0,4],faintRings:[1,2,3],flanges:[0,4],flangeScale:1.06,longS:[8,24,40,56],longF:[0,32]})},
  {name:'45° Boot Tap', size:'20 × 16 main · Ø8 tap · 26 ga', build:()=>
    combine(rectMain(.8,1.0,1.3),sweep({path:[[-.18,.4],[0,.8],[0,1.1]],fixed:[1,0],secA:rectPts(.8,.5),secB:circle(.22),tAt:i=>[0,1,1][i],strongRings:[0,1,2],flanges:[2],flangeScale:1.06,longS:RC}))},
- {name:'Finished Length Transition', size:'24 × 16 → 14 × 10 · flat on side', build:()=>transition([[0,-.6],[0,0],[-.3,.7],[-.3,1.3]])},
+ {name:'Finished Length Transition', size:'24 × 16 → 14 × 10 · flat on side', build:()=>transition([[0,-.12],[0,0],[-.3,.7],[-.3,.82]])},
  {name:'Round 90° Elbow, 5 Gore', size:'Ø10 · 1.5 R/D · 26 ga', build:()=>{
    const angs=[0,11.25,33.75,56.25,78.75,90].map(a=>(180-a)*D2R);
-   const path=join(lin([0,-.3],[0,0],1),arcA([.9,0],.9,angs),lin([.9,.9],[1.2,.9],1));
+   const path=join(lin([0,-.05],[0,0],1),arcA([.9,0],.9,angs),lin([.9,.9],[.95,.9],1));   // Matt 12/17: gored elbows have no straights
    return sweep({path,secA:circle(.4),strongRings:every(path.length,1),flanges:[0,-1],flangeScale:1.06,longF:every(64,8)});}},
  {name:'Radial Bird\'s Mouth', size:'24 × 10 → 2 @ 12 × 10 · 24 ga', build:pants},
  {name:'Curb Adaptor', size:'71.5 × 53 curb · supply 20 × 32 · return 14 × 33 · 22 ga', build:()=>{
@@ -307,6 +319,12 @@ function filterRack(x0,y0,z0,x1,y1,z1){ // Matt 12/15: rack band with a slot on 
   const pull=collarAt(V(xm,(y0+y1)/2,z1+out),V(0,0,1),0,.06,rectPts(ft*.6,(y1-y0)*.25));g.strong.push(...pull.strong);
   return g;}
 
+function loftY(st,o={}){ // Matt 12/17: stacked rect rings (y, w, d, x, z) - steps, flares, flat backs
+  const rings=st.map(s=>rectPts(s.w,s.d).map(([u,v])=>V((s.x||0)+u,s.y,(s.z||0)+v)));const n=st.length,ix=i=>i<0?n+i:i;
+  const strong=[],faint=[];(o.strongRings||[0,-1]).forEach(i=>poly(strong,rings[ix(i)],true));(o.faintRings||[]).forEach(i=>poly(faint,rings[ix(i)],true));
+  (o.longS||RC).forEach(k=>poly(strong,rings.map(r=>r[k]),false));(o.longF||[]).forEach(k=>poly(faint,rings.map(r=>r[k]),false));
+  return {meshes:[ringsGeometry(rings)],strong,faint};}
+function profileAt(pts,t){for(let i=1;i<pts.length;i++)if(t<=pts[i][0]){const a=pts[i-1],b=pts[i],u=(t-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*u;}return pts[pts.length-1][1];}
 const NEW_FITTINGS=[
  // Roofing elements / canopies
  {sector:'Roofing · canopy',name:'Deco Top Canopy',size:'36 × 18 base · hipped top on 4 legs',build:()=>{
@@ -316,47 +334,60 @@ const NEW_FITTINGS=[
    const roof=facePart([[A[0],A[1],B[1],B[0]],[A[1],A[2],B[2],B[1]],[A[2],A[3],B[3],B[2]],[A[3],A[0],B[0],B[3]],B]);
    const legs=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([sx,sz])=>boxOpen(sx*W/2-(sx>0?.14:0),0,sz*D/2-(sz>0?.14:0),sx*W/2+(sx<0?.14:0),y0,sz*D/2+(sz<0?.14:0),[]));
    return combine(skirt,roof,...legs);}},
- {sector:'Roofing · canopy',name:'Aspen Canopy',size:'Ø36 cap over Ø16 neck · 3 straps',build:()=>{
-   const neck=solid(new THREE.CylinderGeometry(.42,.42,.9,48,1,true).translate(0,.45,0),30);
-   const cap=solid(new THREE.ConeGeometry(1.15,.5,48,1,true).translate(0,1.35,0),30);
-   const lip=solid(new THREE.CylinderGeometry(1.15,1.15,.1,48,1,true).translate(0,1.05,0),30);
-   const s={meshes:[],strong:[],faint:[]};[0,2,4].forEach(k=>{const a=k/6*PI*2;s.strong.push(.42*Math.cos(a),.9,.42*Math.sin(a),1.05*Math.cos(a),1.1,1.05*Math.sin(a));});
-   return combine(neck,cap,lip,s);}},
- {sector:'Roofing · canopy',name:'Pyramid Canopy',size:'30 × 30 pyramid over 14 × 14 neck',build:()=>{
-   const neck=boxOpen(-.4,0,-.4,.4,.9,.4,['top','bottom']),W=1.2,y=1.1,ap=1.6;
-   const base=[V(-W,y,-W),V(W,y,-W),V(W,y,W),V(-W,y,W)],T=V(0,ap,0);
-   const roof=facePart([[base[0],base[1],T],[base[1],base[2],T],[base[2],base[3],T],[base[3],base[0],T]]);
-   const hem=boxOpen(-W,y-.08,-W,W,y,W,['top','bottom']);
-   const legs={meshes:[],strong:[],faint:[]};[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([a,b])=>legs.strong.push(.4*a,.9,.4*b,W*.8*a,y,W*.8*b));
-   return combine(neck,roof,hem,legs);}},
+ {sector:'Roofing · canopy',name:'Aspen Canopy',size:'36 × 24 hat · R16 curved hat · 4 posts on a 32 × 20 frame',build:()=>{
+   // Matt 12/17 (PractiCAM Aspen): low base frame, 4 corner posts, then the curved (R16) hat with a 2" skirt and a hipped cap
+   const k=1/18,R=(w,d,y)=>({w:w*k,d:d*k,y:y*k});
+   const base=loftY([R(36,24,0),R(32,20,2)]);
+   const hat=[R(36,24,8.5),R(36,24,10.5)];for(let i=1;i<=12;i++){const t=i/12,s=(1-t)**2;hat.push(R(24+12*s,12+12*s,10.5+10.5*t));}hat.push(R(24,12,22));
+   const hatG=loftY(hat,{strongRings:[0,1,13,14],faintRings:[4,8]});
+   const y0=22*k,y1=24*k,cw=12*k,cd=6*k,rl=6*k,A=[V(-cw,y0,-cd),V(cw,y0,-cd),V(cw,y0,cd),V(-cw,y0,cd)],B=[V(-rl,y1,0),V(rl,y1,0)];
+   const cap=facePart([[A[0],A[1],B[1],B[0]],[A[2],A[3],B[0],B[1]],[A[1],A[2],B[1]],[A[3],A[0],B[0]]]);
+   const posts=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([sx,sz])=>{const x=sx*15.5*k,z=sz*9.5*k,h=.5*k;return boxOpen(x-h,2*k,z-h,x+h,8.5*k,z+h,['top','bottom']);});
+   return combine(base,hatG,cap,...posts);}},
+ {sector:'Roofing · canopy',name:'Pyramid Canopy',size:'18 × 18 → 10 × 10 · 10 high · curved wrapper',build:()=>{
+   // Matt 12/17 (PractiCAM Pyramid, roofing): square base, sides curve in to a 10 × 10 top - no neck, no legs
+   const k=1/10,st=[{w:18*k,d:18*k,y:0},{w:18*k,d:18*k,y:.5*k}];
+   for(let i=1;i<=12;i++){const t=i/12,s=(1-t)**1.8;st.push({w:(10+8*s)*k,d:(10+8*s)*k,y:(.5+9.5*t)*k});}
+   const g=loftY(st,{strongRings:[0,1,-1],faintRings:[5,9]}),h=5*k,y=10*k;
+   return combine(g,facePart([[V(-h,y,-h),V(h,y,-h),V(h,y,h),V(-h,y,h)]]));}},
  // Curbs
- {sector:'Curbs',tilt:.5,name:'Roof Curb',size:'96 × 48 × 14 high · 2 cross rails · nailer',build:()=>{
-   const L=2.6,D=1.3,H=.38,t=.05,g=combine(boxOpen(-L/2,0,-D/2,L/2,H,D/2,['top','bottom']),boxOpen(-L/2+t,0,-D/2+t,L/2-t,H,D/2-t,['top','bottom']));
-   // Matt 12/15: dividers with real thickness + a top flange on each, and tilted so we look down into it
-   [-L/6,L/6].forEach(x=>{const r=boxOpen(x-.025,0,-D/2+t,x+.025,H,D/2-t,[]);g.meshes.push(...r.meshes);g.strong.push(...r.strong);
-     const cap=facePart([[V(x-.07,H,-D/2+t),V(x+.07,H,-D/2+t),V(x+.07,H,D/2-t),V(x-.07,H,D/2-t)]]);g.meshes.push(...cap.meshes);g.strong.push(...cap.strong);});
-   flangeOut(g,L,D,H,.09);flangeOut(g,L,D,0,.16);return g;}},
+ {sector:'Curbs',tilt:.12,name:'Roof Curb',size:'63 × 40.88 → 44.5 × 40.38 · 14 high · walls + bars (PractiCAM Adaptor Curb)',build:()=>{
+   // Matt 12/18: less tilt; top like PractiCAM's Adaptor Curb - closed ends, two 16.5" openings split by a 2" bar, 3" bar across, wall inside
+   const k=1/30,wi=63*k,di=40.88*k,wo=44.5*k,dO=40.38*k,s=2.5*k,H=14*k;
+   const g=loftY([{w:wi,d:di,y:0},{w:wi,d:di,y:s},{w:wo,d:dO,y:H-s},{w:wo,d:dO,y:H}],{strongRings:[0,1,2,3]});
+   flangeOut(g,wi,di,0,2.5*k);
+   const e=wo/2,c=e-4.75*k,z=dO/2,b=.75*k;
+   const top=facePart([[V(-e,H,-z),V(-c,H,-z),V(-c,H,z),V(-e,H,z)],[V(c,H,-z),V(e,H,-z),V(e,H,z),V(c,H,z)]]);
+   const bar1=boxOpen(-c,H-b,-1.5*k,c,H,1.5*k,['bottom']),bar2=boxOpen(-1*k,H-b,-z,1*k,H,z,['bottom']);
+   const xb=-wi/2+29.5*k,wall=facePart([[V(xb,0,-di/2),V(xb,0,di/2),V(0,H-b,dO/2),V(0,H-b,-dO/2)]]);
+   return combine(g,top,bar1,bar2,wall);}},
  // Leader heads / scuppers
- {sector:'Architectural · leader head',name:'Leader Head',size:'16 × 8 top · Ø4 outlet · 24 ga',build:()=>{
-   const Wt=1.3,Dt=.65,Wb=.55,Db=.42,H=.95,y0=.55;
-   const top=[V(-Wt/2,y0+H,0),V(Wt/2,y0+H,0),V(Wt/2,y0+H,Dt),V(-Wt/2,y0+H,Dt)],bot=[V(-Wb/2,y0,0),V(Wb/2,y0,0),V(Wb/2,y0,Db),V(-Wb/2,y0,Db)];
-   const body=facePart([[top[0],top[1],bot[1],bot[0]],[top[1],top[2],bot[2],bot[1]],[top[2],top[3],bot[3],bot[2]],[top[3],top[0],bot[0],bot[3]],bot]);
-   const lip=boxOpen(-Wt/2-.05,y0+H,-.02,Wt/2+.05,y0+H+.1,Dt+.06,['top','bottom','back']);
-   const out=collarAt(V(0,y0,Db/2),V(0,-1,0),.17,.55);
-   return combine(body,lip,out);}},
- {sector:'Architectural · scupper',name:'Scupper',size:'12 × 6 through-wall · 20 × 14 face flange',build:()=>{
-   const w=.8,h=.4,L=1.1,face=facePart([[V(-.75,-.55,0),V(.75,-.55,0),V(.75,.55,0),V(-.75,.55,0)]]);
-   const box=boxOpen(-w/2,-h/2,0,w/2,h/2,L,['top','back','front']);
-   const lipF=facePart([[V(-w/2,-h/2,L),V(w/2,-h/2,L),V(w/2,-h/2-.12,L+.18),V(-w/2,-h/2-.12,L+.18)]]);
-   const hole=rectPts(w,h).map(([u,v])=>V(u,v,0));poly(face.strong,hole,true);
-   return combine(face,box,lipF);}},
+ {sector:'Architectural · leader head',name:'Leader Head',size:'18 × 11 base · 3 steps · R2 ogee body → 4 × 4 out',build:()=>{
+   // Matt 12/17 (PractiCAM OG Leader Head): 3 steps at the bottom, curved (R2 in / R2 out) body, 4 × 4 outlet, flat back
+   const k=1/16,R=(w,d,y)=>({w:w*k,d:d*k,y:y*k,z:d*k/2});
+   const st=[R(18,11,0),R(18,11,1),R(16,10,1),R(16,10,2),R(14,9,2),R(14,9,3)];
+   const P=[[0,1],[.05,.82],[.12,.7],[.25,.6],[.5,.5],[.7,.42],[.82,.32],[.9,.18],[.96,.07],[1,0]];
+   for(let i=1;i<=20;i++){const t=i/20,f=profileAt(P,t);st.push(R(4+10*f,4+5*f,3+10*t));}st.push(R(4,4,14));
+   return loftY(st,{strongRings:[0,1,2,3,4,5,-2,-1],faintRings:[11,16]});}},
+ {sector:'Architectural · scupper',name:'Scupper',size:'22 × 14 top · Ø4 outlet · R1.75 / R2.38 · flat back (Scupper and Conductor Head)',build:()=>{
+   // Matt 12/17 (PractiCAM Scupper and Conductor Head): open top, flat back, cove at the bottom, rolled lip near the top, back 4" taller
+   const k=1/16,R=(w,d,y)=>({w:w*k,d:d*k,y:y*k,z:d*k/2}),st=[R(11.25,7.13,0)];
+   for(let i=1;i<=5;i++){const t=i/5,s=Math.sin(t*PI/2);st.push(R(11.25+3.5*s,7.13+1.75*s,1.75*t));}
+   st.push(R(15.75,10.88,9));
+   for(let i=1;i<=6;i++){const t=i/6,s=1-Math.cos(t*PI/2);st.push(R(15.75+4.75*s,10.88+2.37*s,9+2*t));}
+   st.push(R(22,14,13));
+   const g=loftY(st,{strongRings:[0,5,6,-2,-1],faintRings:[9]});
+   const b=[V(-5.625*k,0,0),V(5.625*k,0,0),V(5.625*k,0,7.13*k),V(-5.625*k,0,7.13*k)],bot=facePart([b]);
+   poly(bot.strong,circ2(2*k,40,0,3.565*k).map(([x,z])=>V(x,.002,z)),true);
+   const back=facePart([[V(-11*k,13*k,0),V(11*k,13*k,0),V(11*k,17*k,0),V(-11*k,17*k,0)]]);
+   return combine(g,bot,back);}},
  // Wall panels
- {sector:'Architectural · wall panel',name:'Wall Panels with Window',size:'3 panels · 100" high · window 40 × 30',build:()=>{
-   // Matt 12/15 (his Wall Panel Assemblies picture): panels side by side with a window opening, cut around it
-   const W=2.1,H=2.4,wx0=-.45,wx1=.45,wy0=-.25,wy1=.45,g=flatPlate([[-W/2,-H/2],[W/2,-H/2],[W/2,H/2],[-W/2,H/2]],[[[wx0,wy0],[wx1,wy0],[wx1,wy1],[wx0,wy1]]],.06);
-   [-W/6,W/6].forEach(x=>{g.strong.push(x,-H/2,.07,x,wy0,.07,x,wy1,.07,x,H/2,.07);});   // panel seams (stop at the window)
-   const frame=collarAt(V(0,(wy0+wy1)/2,0),V(0,0,1),0,.14,rectPts(wx1-wx0,wy1-wy0));   // window return
-   return combine(g,frame);}},
+ {sector:'Architectural · wall panel',name:'Wall Panels with Windows',size:'6 panels · 100" high · windows 40 × 30 + 28 × 22',build:()=>{
+   // Matt 12/16: twice as long, with two windows of different sizes (panel seams stop at the windows)
+   const W=4.2,H=2.4,wins=[[-1.45,-.55,-.3,.45],[.55,1.2,-.1,.45]];
+   const g=flatPlate([[-W/2,-H/2],[W/2,-H/2],[W/2,H/2],[-W/2,H/2]],wins.map(([a,b,c,d])=>[[a,c],[b,c],[b,d],[a,d]]),.06);
+   [-1.4,-.7,0,.7,1.4].forEach(x=>{const w=wins.find(([a,b])=>x>a&&x<b);if(w)g.strong.push(x,-H/2,.07,x,w[2],.07,x,w[3],.07,x,H/2,.07);else g.strong.push(x,-H/2,.07,x,H/2,.07);});
+   return combine(g,...wins.map(([a,b,c,d])=>collarAt(V((a+b)/2,(c+d)/2,0),V(0,0,1),0,.14,rectPts(b-a,d-c))));}},
  // Louvers
  {sector:'Louvers',name:'Round Louver',size:'Ø24 · 9 blades · 18 ga',build:()=>{
    const R=.75,D=.36,g=solid(new THREE.CylinderGeometry(R,R,D,64,1,true).rotateX(PI/2),30),nb=9;
@@ -382,43 +413,46 @@ const NEW_FITTINGS=[
    return flatPlate(o,[slot(-.6,-.3,.5,.06),slot(-.6,.3,.5,.06),slot(.6,-.3,.5,.06),slot(.6,.3,.5,.06),circ2(.25,48),circ2(.05,16,-1.05,-.45),circ2(.05,16,1.05,-.45),circ2(.05,16,-1.05,.45),circ2(.05,16,1.05,.45)]);}},
  {sector:'2D parts',name:'Gusset Bracket',size:'12 × 12 · 3 holes · 1/4 plate',build:()=>flatPlate([[-.8,-.8],[.8,-.8],[.8,-.55],[-.55,.8],[-.8,.8]],[circ2(.07,20,-.55,-.55),circ2(.07,20,.5,-.6),circ2(.07,20,-.6,.5)])},
  // Industrial metal (welded)
- {sector:'Industrial · welded',name:'Floor Sweep',size:'24 × 2 mouth → Ø6 · welded · 16 ga',build:()=>{
-   // Matt 12/15 (his Floor Sweeps picture): round collar on top, square body, then it bends out to a wide low mouth at the floor
-   const g=sweep({path:[[0,0],[.08,.08],[.42,.38],[.6,.75],[.6,1.25],[.6,1.45]],secA:rectPts(1.3,.36),secB:circle(.4),tAt:i=>[0,0,.25,.55,1,1][i],strongRings:[0,1,3,4,5],faintRings:[2],longS:RC});
-   return g;}},
- {sector:'Industrial · welded',name:'Dust Nozzle',size:'Ø7 → 10 × 3 mouth · curved · welded',build:()=>
-   // Matt 12/15 (his Dust Nozzles picture): round on top, curving down to an opened-up rectangular mouth
-   sweep({path:[[0,0],[.1,0],[.5,.12],[.8,.5],[.88,.95],[.88,1.3],[.88,1.42]],secA:rectPts(.95,.4),secB:circle(.38),tAt:i=>[0,0,.25,.55,.85,1,1][i],strongRings:[0,1,5,6],faintRings:[2,3,4],longS:RC})},
+ {sector:'Industrial · welded',name:'Floor Sweep',size:'8 × 10 mouth → Ø6 · 15.25 long · welded',build:()=>{
+   // Matt 12/18: a little wider (8" instead of 6")
+   // Matt 12/17 (PractiCAM Floor Sweeps): round collar, square-to-round down to a 6 × 3.5 body, then it bends out
+   // to the 10-deep mouth at the floor with a round back - back stays flat and straight above the bend
+   const k=1/10,W=8*k,Rb=4,st=[];
+   for(let i=0;i<=14;i++){const y=8.25*i/14,zf=-10+6.5*(y/8.25),zb=y>=4?0:-Rb+Math.sqrt(Math.max(0,Rb*Rb-(4-y)**2));st.push({w:W,d:(zb-zf)*k,y:y*k,z:(zb+zf)/2*k});}
+   const body=loftY(st,{strongRings:[0,7,14],faintRings:[3,11]});
+   const top=sweep({path:[[0,8.25*k,-1.75*k],[0,14.25*k,-3*k],[0,15.25*k,-3*k]],fixed:[1,0],secA:rectPts(W,3.5*k),secB:circle(3*k),tAt:i=>[0,1,1][i],strongRings:[0,1,2],longS:RC});
+   return combine(body,top);}},
+ {sector:'Industrial · welded',name:'Dust Nozzle',size:'10 × 6 in → 7 × 6 → Ø6 · R2 throat · welded',build:()=>{
+   // Matt 12/17 (PractiCAM Dust Noozles): a square-to-round sitting on a radius elbow - same 6" depth all the way, no taper sideways
+   const k=1/8,Rc=6.25*k,path=arc([0,0],Rc,-PI/2,0,16);
+   const el=sweep({path,secA:rectPts(10*k,6*k),secB:rectPts(7*k,6*k),tAt:i=>i/16,strongRings:[0,16],faintRings:[8],longS:RC});
+   const s2r=sweep({path:[[Rc,0],[Rc,4*k],[Rc,4.6*k]],fixed:[1,0],secA:rectPts(7*k,6*k),secB:circle(3*k),tAt:i=>[0,1,1][i],strongRings:[0,1,2],longS:RC});
+   return combine(el,s2r);}},
  {sector:'Industrial · welded',name:'Square-to-Round, Rounded Corners',size:'30 × 30 R3 → Ø18 · welded · 14 ga',build:()=>
    // Matt 12/15: opened up - wide and short, like his Finished Length Square-to-Round (Round Corners) picture
    sweep({path:[[0,-.1],[0,0],[0,.75],[0,.95]],fixed:[1,0],secA:roundRect(1.7,1.7,.25),secB:circle(.55),tAt:i=>[0,0,1,1][i],strongRings:[0,1,2,3],longS:[0,8,16,24,32,40,48,56],longF:[4,12,20,28,36,44,52,60]})},
  // Plenums
- {sector:'Plenums',tilt:.4,name:'Radial Plenum Box',size:'30 × 30 × 14 · Ø16 inlet · 6 radial Ø8 outlets',build:()=>{
-   const W=1.5,H=.7,g=boxOpen(-W/2,0,-W/2,W/2,H,W/2,[]),parts=[g,collarAt(V(0,H,0),V(0,1,0),.4,.35)];
-   [[V(W/2,H/2,-.35),V(1,0,0)],[V(W/2,H/2,.35),V(1,0,0)],[V(-W/2,H/2,-.35),V(-1,0,0)],[V(-W/2,H/2,.35),V(-1,0,0)],[V(0,H/2,W/2),V(0,0,1)],[V(0,H/2,-W/2),V(0,0,-1)]].forEach(([P,d])=>parts.push(collarAt(P,d,.2,.32)));
-   return combine(...parts);}},
- {sector:'Plenums',tilt:.45,name:'Register Box with Oval Tap',size:'14 × 6 register · Ø8 ovalized tap',build:()=>{
+ {sector:'Plenums',tilt:.15,name:'Radial Plenum Box',size:'R50 · 45° · 12 × 10 top on a 6 wide body 5 high · 15 high (Radial Box 1)',build:()=>{
+   // Matt 12/18: bottom part shorter (5" instead of 8")
+   // Matt 12/17 (PractiCAM Radial Box 1): a curved plenum - an L-shaped box bent around a 50" radius, no taps
+   const k=1/20,Ro=50*k,sec=[[Ro,0],[Ro,15*k],[Ro-12*k,15*k],[Ro-12*k,5*k],[Ro-6*k,5*k],[Ro-6*k,0]],n=18,a0=-PI/8;
+   const at=(r,y,a)=>V(r*Math.cos(a),y,r*Math.sin(a)),rings=[];
+   for(let i=0;i<=n;i++){const a=a0+i/n*PI/4;rings.push(sec.map(([r,y])=>at(r,y,a)));}
+   const strong=[],faint=[];poly(strong,rings[0],true);poly(strong,rings[n],true);sec.forEach((_,j)=>poly(strong,rings.map(r=>r[j]),false));poly(faint,rings[n/2],true);
+   const cap=a=>[[[Ro,0],[Ro,5*k],[Ro-6*k,5*k],[Ro-6*k,0]],[[Ro,5*k],[Ro,15*k],[Ro-12*k,15*k],[Ro-12*k,5*k]]].map(q=>q.map(([r,y])=>at(r,y,a)));
+   return combine({meshes:[ringsGeometry(rings)],strong,faint},facePart([...cap(a0),...cap(a0+PI/4)]));}},
+ {sector:'Plenums',tilt:.15,name:'Register Box with Oval Tap',size:'14 × 6 register · Ø8 ovalized tap',build:()=>{
    // Matt 12/15 (his Register Box with Round/Oval Tap picture): a wide flat box with the ovalized tap on top, no side taps
    const W=1.9,D=1.4,H=.45,g=boxOpen(-W/2,0,-D/2,W/2,H,D/2,['bottom']);flangeOut(g,W,D,0,.12);
    return combine(g,collarAt(V(0,H,0),V(0,1,0),0,.6,stadium(.75,.42)));}},
  // Filter racks
- {sector:'Filter racks',name:'Angled Gooseneck with Filter Rack on Roof Curb',size:'24 × 24 gooseneck · 2" filters · on curb',build:()=>{
-   // Matt 12/15: a real roof curb under it - double wall, nailer flange at the top, wider base flange
-   const curb=combine(boxOpen(-.8,0,-.8,.8,.42,.8,['top','bottom']),boxOpen(-.72,0,-.72,.72,.42,.72,['top','bottom']));flangeOut(curb,1.6,1.6,.42,.1);flangeOut(curb,1.6,1.6,0,.14);
-   const neck=sweep({path:join(lin([0,.42],[0,1.3],2),arc([.55,1.3],.55,PI,PI/4,14)),secA:rectPts(.9,.9),strongRings:[0,2,16],faintRings:every(16,4,4),longS:RC});
-   const end=neck.fr[neck.fr.length-1],P=end.P,dir=V(Math.cos(PI/4),Math.sin(PI/4),0).normalize();
-   const C=P.clone().addScaledVector(V(1,-1,0).normalize(),.0);const rack=filterRack(-.2,-.5,-.55,.2,.5,.55,6);
-   rack.meshes.forEach(m=>{m.rotateZ(-PI/4);m.translate(C.x+.2,C.y-.2,0);});
-   const rot=arr=>{for(let i=0;i<arr.length;i+=3){const x=arr[i],y=arr[i+1],c=Math.cos(-PI/4),s=Math.sin(-PI/4);arr[i]=x*c-y*s+C.x+.2;arr[i+1]=x*s+y*c+C.y-.2;}};rot(rack.strong);rot(rack.faint);
-   return combine(curb,neck,rack);}},
- {sector:'Filter racks',name:'Square Elbow with Filter Rack',size:'20 × 20 elbow · 2" filter rack on inlet',build:()=>{
-   const path=[[0,-.2],[0,.5],[.7,.5],[1.1,.5]],w=.9,d=.9;
-   const el=sweep({path,secA:rectPts(w,d),strongRings:[0,1,3],faintRings:[2],longS:RC});
-   // rack band on the inlet (flow is up here): open top + bottom, slot on the front, filter slid part way out
-   const y0=-.62,y1=-.2,ym=(y0+y1)/2,ft=.12,rack=boxOpen(-.6,y0,-.6,.6,y1,.6,['top','bottom']);
-   poly(rack.strong,[V(-.56,ym-ft/2,.6),V(.56,ym-ft/2,.6),V(.56,ym+ft/2,.6),V(-.56,ym+ft/2,.6)],true);
-   const filt=boxOpen(-.54,ym-ft/2,-.55,.54,ym+ft/2,.95,[]);
-   return combine(el,rack,filt);}},
+ {sector:'Roofing · gooseneck',name:'Angled Gooseneck on Roof Curb',size:'18 × 18 gooseneck · 30 high · on a 20 × 20 curb',build:()=>{
+   // Matt 12/17 (PractiCAM Angled Gooseneck with Filter Rack on Roof Curb, no rack): small curb, straight down 5",
+   // a short 60° step in to the 18 × 18 riser, then the angled head - right proportions, not square-on-square
+   const k=1/20,curb=sweep({path:[[9*k,0,0],[9*k,5*k,0],[9*k,6*k,0]],fixed:[1,0],secA:rectPts(20*k,20*k),secB:rectPts(18*k,18*k),tAt:i=>[0,0,1][i],strongRings:[0,1,2],longS:RC});
+   const prof=[[0,6],[18,6],[18,16],[26.7,16],[28.7,30],[10.7,30],[0,18]].map(([x,y])=>new THREE.Vector2(x*k,y*k));
+   const geo=new THREE.ExtrudeGeometry(new THREE.Shape(prof),{depth:18*k,bevelEnabled:false});geo.translate(0,0,-9*k);
+   return combine(curb,solid(geo,20));}},
  // Duct
  {sector:'Duct',name:'Round Lateral Y-Branch',size:'Ø16 main · Ø10 45° branch · 26 ga',build:()=>{
    const r=.42,main=roundMain(r),a=PI/4;
@@ -426,7 +460,7 @@ const NEW_FITTINGS=[
    return combine(main,br);}},
 ];
 
-FITTINGS.push(...NEW_FITTINGS.filter(f=>["Deco Top Canopy", "Round Louver", "Drainable Louver", "Flange, N Holes", "Module Plate", "Gusset Bracket", "Square-to-Round, Rounded Corners", "Register Box with Oval Tap", "Round Lateral Y-Branch"].includes(f.name))); // live: only holograms Matt OK'd 12/16
+FITTINGS.push(...NEW_FITTINGS); // live: all holograms - Matt marked every one good 12/18
 
 /* ---------- shaders ---------- */
 const holoVert=`varying vec3 vN;varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`;
@@ -582,7 +616,7 @@ function applyBackground(){
       x.fillStyle='#001628';x.fillRect(0,0,1920,1080);
       const g=x.createRadialGradient(960,486,0,960,486,1000);g.addColorStop(0,'rgba(0,43,54,.95)');g.addColorStop(.7,'rgba(0,22,40,0)');
       x.save();x.scale(1,.6/.7);x.fillStyle=g;x.fillRect(0,0,1920,1080/(.6/.7));x.restore();
-      
+      x.save();x.translate(960,540);x.rotate(-35*Math.PI/180);x.fillStyle='rgba(255,255,255,.035)';for(let i=-2200;i<2200;i+=58)x.fillRect(i,-1600,24,3200);x.restore();
       const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;applyBackground.tex=t;}
     scene.background=applyBackground.tex;return;}
   scene.background=new THREE.Color(0x05080d);sky.visible=m!=='shop';skyU.uMode.value={space:1,grid:2,studio:3}[m]||0;
@@ -685,6 +719,7 @@ function showFitting(i){
   hud.innerHTML=`<span>Fitting ${n} / ${FITTINGS.length} · ${F.name}</span><span><b>${F.sector||'PractiCAM single wall'} ·</b> ${F.size}</span>`;
   chipEls.forEach((b,k)=>b.setAttribute('aria-current',String(k===i)));
   consolePic(F.name);
+  const fn=document.getElementById('fname');if(fn){fn.querySelector('small').textContent='PractiCAM\u2122 \u00b7 '+(F.sector||'Duct');fn.querySelector('b').textContent=F.name;fn.classList.remove('on');void fn.offsetWidth;fn.classList.add('on');}
 }
 
 /* ---------- control console: mini PractiCAM picture of the fitting in the hologram (Matt 2026-12-15) ---------- */
@@ -694,10 +729,10 @@ const CON_PIC={'Rectangular Straight Duct':'Rectangular Straight Duct','Radius E
  'Oval Elbow Soft Gored 5':'Oval Elbow Soft Gored 3','Radius Tee':'Radius Tee','Round Conical Cross with Conical Taps':'Round Conical Cross with Conical Taps',
  'Square Louver':'Square Louver','Round Tee with LoLoss Tap':'Round Tee with LoLoss Tap','Square Tee':'Square Tee','Oval Straight Duct':'No Waste Oval Straight Duct',
  '45° Boot Tap':'45 Degree Boot Tap','Finished Length Transition':'Finished Length Transition','Round 90° Elbow, 5 Gore':'Round Elbow Gored N',
- "Radial Bird's Mouth":'Radial Bearsmouth','Deco Top Canopy':'Deco Top 1','Aspen Canopy':'Aspen','Pyramid Canopy':'Pyramid','Roof Curb':'Roof Curb ',
+ "Radial Bird's Mouth":'Radial Bearsmouth','Deco Top Canopy':'Deco Top 1','Aspen Canopy':'Aspen','Pyramid Canopy':'Pyramid','Roof Curb':'Adaptor Curb',
  'Leader Head':'Leader Head 5 Side','Scupper':'Scupper','Dust Nozzle':'Dust Noozles','Square-to-Round, Rounded Corners':'Finished Length Square-to-Round (Round Corners)',
  'Radial Plenum Box':'Radial Box 1','Register Box with Oval Tap':'Register Box with Round/Oval Tap',
- 'Angled Gooseneck with Filter Rack on Roof Curb':'Angled  Gooseneck with Filter Rack on Roof Curb','Square Elbow with Filter Rack':'Square Elbow with Filter Rack',
+ 'Angled Gooseneck on Roof Curb':'Angled  Gooseneck with Filter Rack on Roof Curb','Square Elbow with Filter Rack':'Square Elbow with Filter Rack',
  'Round Lateral Y-Branch':'Round Y-Branch'};
 let conIdx=null;const conImgs={};let conWant='';
 fetch('fittings-index.json').then(r=>r.json()).then(d=>{conIdx={};d.forEach(x=>{conIdx[x.n]=x.i;});consolePic(conWant);}).catch(()=>{});
@@ -1167,9 +1202,16 @@ const chipEls=FITTINGS.map((F,i)=>{const b=document.createElement('button');b.ty
 
 applyBackground();buildEnv();{const q=new URLSearchParams(location.search),f=parseInt(q.get('fit'));if(q.has('hold'))state.auto=false;goTo(isNaN(f)?0:f-1);if(q.has('hold')){phase='show';pt=0;U.uRev.value=9;}}
 // Matt 2026-12-15: click the hologram (or arrow keys / space) = jump straight to the next one, shown whole at once, and stay there
-{const jump=d=>{state.auto=false;const a=document.getElementById('auto');if(a)a.setAttribute('aria-pressed','false');goTo(state.idx+d);phase='show';pt=0;U.uRev.value=9;};
+{if(window.self!==window.top)document.documentElement.classList.add('in-frame');
+ const pBtn=document.getElementById('pPlay'),setAuto=on=>{state.auto=on;state.paused=!on;const a=document.getElementById('auto');if(a)a.setAttribute('aria-pressed',String(on));
+   pBtn.innerHTML=on?'&#10074;&#10074;':'&#9654;';pBtn.setAttribute('aria-label',on?'Pause':'Play');};
+ const jump=d=>{setAuto(false);goTo(state.idx+d);phase='show';pt=0;U.uRev.value=9;};
+ const toggle=()=>{if(state.auto)setAuto(false);else{setAuto(true);if(phase==='show')pt=0;}};
+ document.getElementById('pPrev').onclick=e=>{e.stopPropagation();jump(-1);};document.getElementById('pNext').onclick=e=>{e.stopPropagation();jump(1);};
+ pBtn.onclick=e=>{e.stopPropagation();toggle();};
+ if(!state.auto)setAuto(false);
  document.getElementById('cv').addEventListener('click',()=>jump(1));
- addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();jump(1);}else if(e.key==='ArrowLeft'){e.preventDefault();jump(-1);}});}
+ addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();jump(1);}else if(e.key==='ArrowLeft'){e.preventDefault();jump(-1);}else if(e.key===' '||e.key==='p'||e.key==='P'){e.preventDefault();toggle();}});}
 for(const p of ['practipipe','estimation','logo','practicad','practirev']){const S=sceneFor(p);S.g.visible=true;planAnim=S.anim;PU.uDraw.value=99;S.anim(0,0,6);}
 renderer.compile(scene,camera);renderer.render(scene,camera); // one hidden warm-up frame: every scene's buffers reach the GPU before the first flip
 Object.values(PLAN_TEX).forEach(t=>renderer.initTexture(t));
@@ -1182,9 +1224,9 @@ function loop(){const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;skyU
     U.uTime.value=t;pt+=dt;
     if(phase==='in'){U.uRev.value=yMin+(yMax-yMin)*Math.min(1,pt/IN);if(pt>=IN){phase='show';pt=0;}}
     else if(phase==='show'){U.uRev.value=9;if(state.auto&&pt>=SHOW){phase='out';pt=0;}}
-    else {U.uRev.value=yMax-(yMax-yMin)*Math.min(1,pt/OUT);if(pt>=OUT)goTo(state.idx+1);}
+    else {U.uRev.value=yMax-(yMax-yMin)*Math.min(1,pt/OUT);if(pt<dt*1.5){const fn=document.getElementById('fname');if(fn)fn.classList.remove('on');}if(pt>=OUT)goTo(state.idx+1);}
     prog.style.width=phase==='show'?`${Math.min(100,pt/SHOW*100)}%`:(phase==='in'?'0%':'100%');
-    if(!REDUCED)spin+=dt*.9;holo.rotation.y=spin;holo.position.y=center.y+Math.sin(t*1.2)*.04;
+    if(!REDUCED&&!state.paused)spin+=dt*.9;holo.rotation.y=spin;holo.position.y=center.y+Math.sin(t*1.2)*.04;
     const fl=.9+.1*Math.sin(t*29)*Math.sin(t*11),L=LOOKS[state.look];strongU.uOp.value=L.line*fl;faintU.uOp.value=L.faint*fl;
     anim(t,dt);controls.update();composer.render();
   }
